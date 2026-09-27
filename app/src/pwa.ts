@@ -1,4 +1,5 @@
 import { registerSW } from 'virtual:pwa-register'
+import { CHECK_EVERY_MS, createUpdater } from './update'
 
 interface BeforeInstallPromptEvent extends Event {
   prompt(): Promise<void>
@@ -10,6 +11,16 @@ type Listener = () => void
 let deferredPrompt: BeforeInstallPromptEvent | null = null
 const listeners = new Set<Listener>()
 const notify = () => listeners.forEach((l) => l())
+
+const updater = createUpdater({
+  now: () => Date.now(),
+  isHidden: () => document.visibilityState === 'hidden',
+  isOnline: () => navigator.onLine !== false,
+  reload: () => window.location.reload(),
+})
+
+/** The app reports whether switching to a new version right now would interrupt anyone. */
+export const setUpdateSafe = (safe: boolean) => updater.setSafe(safe)
 
 /** Precache the whole app so the board opens and speaks with no network at all. */
 export function registerServiceWorker(): void {
@@ -24,12 +35,27 @@ export function registerServiceWorker(): void {
     notify()
   })
   if (!('serviceWorker' in navigator)) return
-  registerSW({
+  // New versions wait for a quiet moment instead of reloading the page mid-use (see update.ts).
+  const updateSW = registerSW({
     immediate: true,
+    onNeedRefresh: () => updater.updateReady(() => updateSW(true)),
+    // Reloading is decided below, not by the plugin (it misses updates in a family's first session).
+    onNeedReload: () => {},
+    onRegisteredSW(_url, registration) {
+      if (registration) updater.registered(() => registration.update())
+    },
     onRegisterError(error: unknown) {
       console.warn('[vajeha] offline support unavailable', error)
     },
   })
+  // The first service worker taking charge of the page is not an update; every later change is.
+  let hadController = navigator.serviceWorker.controller !== null
+  navigator.serviceWorker.addEventListener('controllerchange', () => {
+    if (hadController) updater.needReload()
+    hadController = true
+  })
+  document.addEventListener('visibilitychange', () => updater.visibilityChanged())
+  window.setInterval(() => updater.tick(), CHECK_EVERY_MS)
 }
 
 export function isStandalone(): boolean {
@@ -57,4 +83,30 @@ export async function promptInstall(): Promise<boolean> {
   notify()
   await event.prompt()
   return (await event.userChoice).outcome === 'accepted'
+}
+
+const RECOVER_KEY = 'vajeha.recoveredAt'
+
+/**
+ * This copy of the app is older than the data on the device (a newer version already upgraded
+ * storage). Fetch and switch to the newer version instead of showing an empty app. Tries once per
+ * minute at most, so it can never loop.
+ */
+export async function recoverFromNewerData(): Promise<void> {
+  try {
+    const last = Number(sessionStorage.getItem(RECOVER_KEY) ?? 0)
+    if (Date.now() - last < 60_000) return
+    sessionStorage.setItem(RECOVER_KEY, String(Date.now()))
+  } catch {
+    return
+  }
+  const registration = await navigator.serviceWorker?.getRegistration().catch(() => undefined)
+  await registration?.update().catch(() => {})
+  const waiting = registration?.waiting ?? registration?.installing
+  if (waiting) {
+    navigator.serviceWorker.addEventListener('controllerchange', () => window.location.reload(), { once: true })
+    waiting.postMessage({ type: 'SKIP_WAITING' })
+  } else {
+    window.location.reload()
+  }
 }

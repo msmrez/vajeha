@@ -33,6 +33,19 @@ export function getDb(): Promise<Database> {
           taps.createIndex('byCard', 'cardId')
         }
       },
+      // A newer version in another tab wants to upgrade storage: step aside so it isn't blocked.
+      // The next read here reopens the database.
+      blocking(_current, _next, event) {
+        ;(event.target as IDBDatabase).close()
+        dbPromise = null
+      },
+      terminated() {
+        dbPromise = null
+      },
+    })
+    // A failed open (e.g. storage briefly unavailable) must not be cached forever.
+    dbPromise.catch(() => {
+      dbPromise = null
     })
   }
   return dbPromise

@@ -3,6 +3,7 @@ import type { Card } from './data/types'
 import { I18nProvider, useI18n } from './i18n/I18nProvider'
 import { AppStoreProvider, useStore } from './state/AppStore'
 import { voicePlayer } from './audio/player'
+import { setUpdateSafe } from './pwa'
 import { CardEditor } from './components/CardEditor'
 import { ChildBoard } from './components/ChildBoard'
 import { Onboarding } from './components/Onboarding'
@@ -60,6 +61,9 @@ function Shell() {
   const inParent = view.name === 'parent' || view.name === 'settings' || view.name === 'usage' || view.name === 'editor'
   const lock = useCallback(() => setView({ name: 'child' }), [])
   useIdleLock(inParent && store.settings.onboarded, lock)
+  // A new version may take over only while the child's board is showing (never mid-edit or during setup).
+  const updateSafe = store.ready && store.settings.onboarded && view.name === 'child'
+  useEffect(() => setUpdateSafe(updateSafe), [updateSafe])
 
   if (!store.ready) return <div className="boot" aria-busy="true" />
 

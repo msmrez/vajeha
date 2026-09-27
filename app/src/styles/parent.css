@@ -257,6 +257,14 @@
   font-weight: 700;
 }
 
+.app-version {
+  margin-top: 14px;
+  color: var(--ink-3);
+  font-size: 13px;
+  font-weight: 700;
+  text-align: center;
+}
+
 /* ---------- PIN ---------- */
 
 .pin-panel {

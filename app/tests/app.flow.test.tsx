@@ -136,17 +136,20 @@ describe('child board', () => {
     const pauses = (window.HTMLMediaElement.prototype.pause as unknown as { mock: { calls: unknown[] } }).mock.calls.length
     return FakeAudioContext.stopped.length + pauses
   }
+  // The first tap reads its recording from (fake) IndexedDB, which can take over a second when the
+  // whole suite runs in parallel under coverage; the default 1 s wait was racing that.
+  const PLAY_WAIT = { timeout: 5000 }
   const pastDoubleTap = () => act(() => new Promise((r) => setTimeout(r, DOUBLE_TAP_MS + 50)))
 
   test('tapping a card with a recording plays it; a different card cuts off the first', async () => {
     await seedTwoVoiceCards()
     await renderApp()
     fireEvent.click(await screen.findByRole('button', { name: 'Water' }))
-    await waitFor(() => expect(playingLabel()).toBe('Water'))
+    await waitFor(() => expect(playingLabel()).toBe('Water'), PLAY_WAIT)
     const before = await stopCount()
     await pastDoubleTap()
     fireEvent.click(screen.getByRole('button', { name: 'Mom' }))
-    await waitFor(() => expect(playingLabel()).toBe('Mom'))
+    await waitFor(() => expect(playingLabel()).toBe('Mom'), PLAY_WAIT)
     expect(document.querySelectorAll('.card[data-playing]')).toHaveLength(1)
     expect(await stopCount()).toBeGreaterThan(before)
   })
@@ -156,7 +159,7 @@ describe('child board', () => {
     await renderApp()
     const water = await screen.findByRole('button', { name: 'Water' })
     fireEvent.click(water)
-    await waitFor(() => expect(playingLabel()).toBe('Water'))
+    await waitFor(() => expect(playingLabel()).toBe('Water'), PLAY_WAIT)
     const before = await stopCount()
     await pastDoubleTap()
     fireEvent.click(water)
@@ -174,7 +177,7 @@ describe('child board', () => {
     fireEvent.pointerDown(mom, { pointerId: 2 })
     fireEvent.pointerUp(window, { pointerId: 1 })
     fireEvent.click(water)
-    await waitFor(() => expect(playingLabel()).toBe('Water'))
+    await waitFor(() => expect(playingLabel()).toBe('Water'), PLAY_WAIT)
     await pastDoubleTap()
     fireEvent.pointerUp(window, { pointerId: 2 })
     fireEvent.click(mom)
@@ -190,7 +193,7 @@ describe('child board', () => {
     await screen.findByText('Parent PIN')
     expect(screen.queryByText('New card')).toBeNull()
   })
-})
+}, 30000)
 
 describe('parent gate', () => {
   test('a quick tap on the corner does nothing; a 2-second hold asks for the PIN', async () => {

@@ -78,20 +78,24 @@ export function ChildBoard({ onOpenParent, onAddFirstCard }: ChildBoardProps) {
   const handleTap = async (card: Card) => {
     voicePlayer.unlock()
     if (!guard.accept(card.id, settings.repeatWait * 1000)) return
-    store.logTap(card, lang)
     const tap = ++tapSeq.current
     const audioId = card.content[lang].audioId
-    if (!audioId) {
-      voicePlayer.stop()
-      return
+    try {
+      if (!audioId) {
+        voicePlayer.stop()
+        return
+      }
+      if (voicePlayer.isReady(audioId)) {
+        voicePlayer.play(card.id, audioId)
+        return
+      }
+      // Not preloaded yet (e.g. recorded moments ago): read it from the device and play.
+      const record = await getMedia(audioId)
+      if (record && tap === tapSeq.current) voicePlayer.play(card.id, audioId, record.blob)
+    } finally {
+      // Counted once the voice has started, so the usage log never delays it.
+      store.logTap(card, lang)
     }
-    if (voicePlayer.isReady(audioId)) {
-      voicePlayer.play(card.id, audioId)
-      return
-    }
-    // Not preloaded yet (e.g. recorded moments ago): read it from the device and play.
-    const record = await getMedia(audioId)
-    if (record && tap === tapSeq.current) voicePlayer.play(card.id, audioId, record.blob)
   }
 
   return (

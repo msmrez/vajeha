@@ -149,6 +149,7 @@ const en = {
   saved: 'Saved',
   somethingWrong: 'Something went wrong. Please try again.',
   offlineReady: 'Vajeha now works without internet.',
+  appVersion: 'Vajeha version {v}',
 
   // card size
   cardSize: 'Card size',
@@ -339,6 +340,7 @@ const fa: Record<StringKey, string> = {
   saved: 'ذخیره شد',
   somethingWrong: 'مشکلی پیش آمد. لطفاً دوباره امتحان کنید.',
   offlineReady: 'واژه‌ها حالا بدون اینترنت هم کار می‌کند.',
+  appVersion: 'نسخهٔ واژه‌ها: {v}',
 
   cardSize: 'اندازهٔ کارت',
   size1: 'معمولی',

@@ -8,6 +8,7 @@ import { newId } from '../lib/id'
 import { hashPin, newSalt } from '../lib/pin'
 import { voicePlayer } from '../audio/player'
 import { releaseAllMedia, releaseMedia } from './media'
+import { recoverFromNewerData } from '../pwa'
 
 interface AppState {
   readonly ready: boolean
@@ -63,11 +64,20 @@ export function AppStoreProvider({ children }: { children: ReactNode }) {
   }, [])
 
   useEffect(() => {
-    reloadAll().catch((error: unknown) => {
-      console.error('[vajeha] could not open local storage', error)
-      setState((s) => ({ ...s, ready: true }))
-    })
-    repo.pruneTaps().catch((error: unknown) => console.warn('[vajeha] could not prune the usage log', error))
+    reloadAll().then(
+      // Tidying the usage log waits until the board is showing, so it never slows the first load.
+      () => repo.pruneTaps().catch((error: unknown) => console.warn('[vajeha] could not prune the usage log', error)),
+      (error: unknown) => {
+        console.error('[vajeha] could not open local storage', error)
+        // Older app, newer data: keep the loading screen and fetch the new version. Never show setup
+        // over a family's existing cards.
+        if (error instanceof DOMException && error.name === 'VersionError') {
+          void recoverFromNewerData()
+          return
+        }
+        setState((s) => ({ ...s, ready: true }))
+      },
+    )
   }, [reloadAll])
 
   const updateSettings = useCallback(async (patch: Partial<Settings>) => {
