@@ -66,7 +66,7 @@ describe('onboarding', () => {
     await freshDb()
     await renderApp()
     await screen.findByRole('button', { name: 'شروع کنیم' })
-    expect(document.documentElement.lang).toBe('fa')
+    await waitFor(() => expect(document.documentElement.lang).toBe('fa'))
     const [first, second] = screen.getAllByRole('radio')
     expect(first.textContent).toBe('فارسی')
     expect(second.textContent).toBe('English')

@@ -106,7 +106,7 @@ export const SCHEMA_VERSION = 1
 
 export const DEFAULT_SETTINGS: Settings = {
   schemaVersion: SCHEMA_VERSION,
-  language: 'en',
+  language: 'fa',
   onboarded: false,
   pinHash: null,
   pinSalt: null,

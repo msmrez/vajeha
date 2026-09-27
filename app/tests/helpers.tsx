@@ -22,6 +22,8 @@ export async function seedFamily(opts: { settings?: Partial<Settings>; cards?: (
   await repo.saveCards(opts.cards ? opts.cards(board.id) : createStarterCards(board.id, 1))
   await repo.saveSettings({
     ...DEFAULT_SETTINGS,
+    // Most tests read the English wording; Persian ones pass { language: 'fa' }.
+    language: 'en',
     onboarded: true,
     activeBoardId: board.id,
     pinSalt: 's',

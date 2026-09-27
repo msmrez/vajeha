@@ -19,8 +19,8 @@ export async function loadSettings(): Promise<Settings> {
   const db = await getDb()
   const stored = await db.get('settings', SETTINGS_KEY)
   if (stored) return normalizeSettings(stored as unknown as Record<string, unknown>)
-  // First launch: Persian is the primary language. English is one tap away on the welcome screen.
-  return { ...DEFAULT_SETTINGS, language: 'fa' }
+  // First launch: Persian, the primary language (DEFAULT_SETTINGS). English is one tap away.
+  return DEFAULT_SETTINGS
 }
 
 export async function saveSettings(settings: Settings): Promise<Settings> {
