@@ -1,0 +1,61 @@
+/*
+  Vajeha palette — a family photo album on a sunny kitchen table.
+  firouzeh (Persian turquoise tile) for parent actions, saffron for voice, red only while recording.
+*/
+:root {
+  --paper: #f8f5ef;
+  --paper-2: #efe9df;
+  --paper-3: #e5ddd0;
+  --mat: #ffffff;
+  --ink: #221e1b;
+  --ink-2: #5d564f;
+  --ink-3: #8d857c;
+  --line: rgba(34, 30, 27, 0.1);
+
+  --firouzeh: #17726f;
+  --firouzeh-ink: #0f5553;
+  --firouzeh-soft: #d6ebe8;
+  --saffron: #eea62b;
+  --saffron-soft: #fbecca;
+  --rec: #d6473a;
+  --rec-soft: #fbe1dd;
+  --warn: #b0661a;
+
+  --tone-saffron: #fbe7bd;
+  --tone-firouzeh: #d3ebe7;
+  --tone-rose: #f7dcd4;
+  --tone-pistachio: #e1ebcd;
+  --tone-lavender: #e6e0f2;
+  --tone-sky: #d6e7f0;
+  --tone-blank: #efe9df;
+
+  --font-en: 'Nunito', 'Vazirmatn', system-ui, -apple-system, 'Segoe UI', sans-serif;
+  --font-fa: 'Vazirmatn', 'Nunito', system-ui, Tahoma, sans-serif;
+
+  --radius-card: 28px;
+  --radius-photo: 19px;
+  --radius-btn: 16px;
+  --radius-panel: 28px;
+
+  --shadow-card: 0 1px 0 rgba(34, 30, 27, 0.05), 0 10px 26px -14px rgba(60, 44, 24, 0.32);
+  --shadow-press: 0 1px 0 rgba(34, 30, 27, 0.05), 0 3px 8px -6px rgba(60, 44, 24, 0.35);
+  --shadow-panel: 0 30px 80px -30px rgba(40, 30, 20, 0.45);
+
+  --gutter: 16px;
+  /* Parent screens, settings, the editor and setup: one phone-width column, centred on larger screens. */
+  --column: 560px;
+  --card-max: 300px;
+  --gap-manage: 10px;
+  --gap: 14px;
+  --ease: cubic-bezier(0.2, 0.8, 0.2, 1);
+  --press-ms: 90ms;
+
+  color-scheme: light;
+}
+
+@media (min-width: 768px) {
+  :root {
+    --gutter: 28px;
+    --gap: 20px;
+  }
+}

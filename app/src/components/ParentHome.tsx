@@ -1,0 +1,167 @@
+import type { CSSProperties } from 'react'
+import {
+  DndContext,
+  KeyboardSensor,
+  PointerSensor,
+  TouchSensor,
+  closestCenter,
+  useSensor,
+  useSensors,
+  type DragEndEvent,
+} from '@dnd-kit/core'
+import { SortableContext, rectSortingStrategy, sortableKeyboardCoordinates, useSortable } from '@dnd-kit/sortable'
+import { CSS } from '@dnd-kit/utilities'
+import type { Card } from '../data/types'
+import { useI18n } from '../i18n/I18nProvider'
+import { useStore } from '../state/AppStore'
+import { CardFace } from './CardFace'
+import { displayLabel, otherLang } from '../data/labels'
+import { Icon } from './Icon'
+import { InstallPrompt } from './InstallPrompt'
+import { useMediaUrl } from '../state/media'
+
+interface ParentHomeProps {
+  readonly onEdit: (card: Card) => void
+  readonly onAdd: () => void
+  readonly onSettings: () => void
+  readonly onExit: () => void
+}
+
+/** One quiet line saying which voice is still missing; nothing once both languages are recorded. */
+function AudioStatus({ card }: { card: Card }) {
+  const { t } = useI18n()
+  const hasEn = card.content.en.audioId !== null
+  const hasFa = card.content.fa.audioId !== null
+  if (hasEn && hasFa) return null
+  const text = !hasEn && !hasFa ? t('noVoice') : hasEn ? t('noVoiceFa') : t('noVoiceEn')
+  return (
+    <p className="audio-status">
+      <Icon name="mic" size={15} />
+      <span>{text}</span>
+    </p>
+  )
+}
+
+function ManageTile({ card, onEdit }: { card: Card; onEdit: (card: Card) => void }) {
+  const { t, lang } = useI18n()
+  const { attributes, listeners, setNodeRef, transform, transition, isDragging } = useSortable({ id: card.id })
+  const label = displayLabel(card.content, lang)
+  const other = otherLang(lang)
+
+  return (
+    <div
+      ref={setNodeRef}
+      className="manage-tile"
+      data-dragging={isDragging || undefined}
+      data-hidden={!card.active || undefined}
+      style={{ transform: CSS.Translate.toString(transform), transition }}
+    >
+      <button type="button" className="card card-manage" onClick={() => onEdit(card)} {...attributes} {...listeners}>
+        <CardFace
+          imageId={card.imageId}
+          placeholder={card.placeholder}
+          label={label.text}
+          labelLang={label.lang}
+          isFallback={label.isFallback}
+          secondary={label.isFallback ? null : { text: card.content[other].label, lang: other }}
+          showLabel
+        />
+        {card.placeholder && !card.imageId ? <span className="badge">{t('sampleBadge')}</span> : null}
+        {!card.active ? (
+          <span className="badge badge-muted">
+            <Icon name="eyeOff" size={14} />
+            {t('hidden')}
+          </span>
+        ) : null}
+      </button>
+      <AudioStatus card={card} />
+    </div>
+  )
+}
+
+function ChildAvatar() {
+  const { settings } = useStore()
+  const url = useMediaUrl(settings.childPhotoId)
+  if (!url) return null
+  return <img className="parent-avatar" src={url} alt="" />
+}
+
+export function ParentHome({ onEdit, onAdd, onSettings, onExit }: ParentHomeProps) {
+  const { t, lang } = useI18n()
+  const store = useStore()
+  const board = store.activeBoard
+  const cards = store.cardsOf(board?.id ?? null)
+
+  const sensors = useSensors(
+    useSensor(PointerSensor, { activationConstraint: { distance: 8 } }),
+    useSensor(TouchSensor, { activationConstraint: { delay: 220, tolerance: 8 } }),
+    useSensor(KeyboardSensor, { coordinateGetter: sortableKeyboardCoordinates }),
+  )
+
+  const onDragEnd = (e: DragEndEvent) => {
+    if (!board || !e.over || e.active.id === e.over.id) return
+    void store.reorderCards(board.id, String(e.active.id), String(e.over.id))
+  }
+
+  return (
+    <div className="parent-screen">
+      <header className="parent-top">
+        <button type="button" className="btn btn-ghost" onClick={onExit}>
+          <Icon name="back" />
+          <span>{t('backToChild')}</span>
+        </button>
+        <button type="button" className="icon-btn" onClick={onSettings} aria-label={t('settings')}>
+          <Icon name="gear" />
+        </button>
+      </header>
+
+      <div className="parent-head">
+        <div className="parent-id">
+          <ChildAvatar />
+          <div>
+          <p className="eyebrow">{store.settings.childName || t('appName')}</p>
+          <h1 className="parent-title">{board?.name[lang] ?? t('parentTitle')}</h1>
+          </div>
+        </div>
+        <button type="button" className="btn btn-primary" onClick={onAdd}>
+          <Icon name="plus" />
+          <span>{t('addCard')}</span>
+        </button>
+      </div>
+
+      {store.boards.length > 1 ? (
+        <nav className="board-tabs board-tabs-parent" aria-label={t('boards')}>
+          {store.boards.map((b) => (
+            <button
+              key={b.id}
+              type="button"
+              className="board-tab"
+              aria-pressed={b.id === board?.id}
+              onClick={() => void store.updateSettings({ activeBoardId: b.id })}
+            >
+              {b.name[lang]}
+            </button>
+          ))}
+        </nav>
+      ) : null}
+
+      <InstallPrompt />
+
+      <p className="hint parent-hint">{t('manageHint')}</p>
+
+      <DndContext sensors={sensors} collisionDetection={closestCenter} onDragEnd={onDragEnd}>
+        <SortableContext items={cards.map((c) => c.id)} strategy={rectSortingStrategy}>
+          <div className="manage-grid" style={{ '--cols': store.settings.columns } as CSSProperties}>
+            {cards.map((card) => (
+              <ManageTile key={card.id} card={card} onEdit={onEdit} />
+            ))}
+            <button type="button" className="add-tile" onClick={onAdd}>
+              <Icon name="plus" size={34} />
+              <span>{t('addCard')}</span>
+            </button>
+          </div>
+        </SortableContext>
+      </DndContext>
+    </div>
+  )
+}

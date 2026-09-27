@@ -1,0 +1,170 @@
+import { useEffect, useRef, useState, type CSSProperties } from 'react'
+import { voicePlayer } from '../audio/player'
+import { createTapGuard, type TapGuard } from '../audio/tapGuard'
+import { getMedia } from '../data/repo'
+import type { Card } from '../data/types'
+import { useI18n } from '../i18n/I18nProvider'
+import { useStore } from '../state/AppStore'
+import { CardFace } from './CardFace'
+import { displayLabel } from '../data/labels'
+import { ParentCorner } from './ParentCorner'
+
+/** Preload every recording of the current language so taps never wait. */
+function usePreloadedVoices(cards: readonly Card[], lang: 'en' | 'fa') {
+  const key = cards
+    .map((c) => c.content[lang].audioId)
+    .filter((id): id is string => !!id)
+    .join(',')
+  useEffect(() => {
+    let alive = true
+    const ids = key ? key.split(',') : []
+    void (async () => {
+      for (const id of ids) {
+        if (!alive) return
+        const record = await getMedia(id)
+        if (record) await voicePlayer.preload(id, record.blob)
+      }
+    })()
+    return () => {
+      alive = false
+    }
+  }, [key])
+}
+
+function usePlayingKey(): string | null {
+  const [key, setKey] = useState<string | null>(null)
+  useEffect(() => voicePlayer.subscribe(setKey), [])
+  return key
+}
+
+/** One guard per board screen, fed by the voice player and by every finger on the screen. */
+function useTapGuard(): TapGuard {
+  const [guard] = useState(createTapGuard)
+  useEffect(() => {
+    const off = voicePlayer.subscribe(guard.playingChanged)
+    // Fingers can lift anywhere (even off the board), so listen on the whole window.
+    const up = (e: PointerEvent) => guard.fingerUp(e.pointerId)
+    window.addEventListener('pointerup', up)
+    window.addEventListener('pointercancel', up)
+    return () => {
+      off()
+      window.removeEventListener('pointerup', up)
+      window.removeEventListener('pointercancel', up)
+    }
+  }, [guard])
+  return guard
+}
+
+interface ChildBoardProps {
+  readonly onOpenParent: () => void
+  readonly onAddFirstCard: () => void
+}
+
+export function ChildBoard({ onOpenParent, onAddFirstCard }: ChildBoardProps) {
+  const { t, lang } = useI18n()
+  const store = useStore()
+  const { settings, boards, activeBoard } = store
+  const cards = store.cardsOf(activeBoard?.id ?? null).filter((c) => c.active)
+  const playing = usePlayingKey()
+  const guard = useTapGuard()
+  usePreloadedVoices(cards, lang)
+
+  // Stop any voice when leaving the board, switching boards or switching language.
+  useEffect(() => () => voicePlayer.stop(), [lang, activeBoard?.id])
+
+  // Each tap gets a number; a slow (not yet preloaded) tap must never cut off a newer one.
+  const tapSeq = useRef(0)
+
+  const handleTap = async (card: Card) => {
+    voicePlayer.unlock()
+    if (!guard.accept(card.id, settings.repeatWait * 1000)) return
+    const tap = ++tapSeq.current
+    const audioId = card.content[lang].audioId
+    if (!audioId) {
+      voicePlayer.stop()
+      return
+    }
+    if (voicePlayer.isReady(audioId)) {
+      voicePlayer.play(card.id, audioId)
+      return
+    }
+    // Not preloaded yet (e.g. recorded moments ago): read it from the device and play.
+    const record = await getMedia(audioId)
+    if (record && tap === tapSeq.current) voicePlayer.play(card.id, audioId, record.blob)
+  }
+
+  return (
+    <div className="child-screen" translate="no" style={{ '--cols': settings.columns } as CSSProperties}>
+      <header className="child-top">
+        {boards.length > 1 ? (
+          <nav className="board-tabs" aria-label={t('boards')}>
+            {boards.map((b) => (
+              <button
+                key={b.id}
+                type="button"
+                className="board-tab"
+                aria-pressed={b.id === activeBoard?.id}
+                onClick={() => void store.updateSettings({ activeBoardId: b.id })}
+              >
+                {b.name[lang] || b.name[lang === 'fa' ? 'en' : 'fa']}
+              </button>
+            ))}
+          </nav>
+        ) : (
+          <span />
+        )}
+        <ParentCorner onUnlockRequest={onOpenParent} />
+      </header>
+
+      {cards.length === 0 ? (
+        <div className="empty-board">
+          <div className="empty-mat" aria-hidden="true">
+            <span />
+            <span />
+            <span />
+          </div>
+          <h1 className="empty-title">
+            {settings.childName ? t('emptyTitleNamed', { name: settings.childName }) : t('emptyTitle')}
+          </h1>
+          <button type="button" className="btn btn-primary btn-lg" onClick={onAddFirstCard}>
+            {t('addCard')}
+          </button>
+        </div>
+      ) : (
+        <main
+          className="child-grid"
+          aria-label={activeBoard?.name[lang]}
+          onPointerDown={(e) => guard.fingerDown(e.pointerId)}
+        >
+          {cards.map((card) => {
+            const label = displayLabel(card.content, lang)
+            return (
+            <button
+              key={card.id}
+              type="button"
+              className="card"
+              data-playing={playing === card.id || undefined}
+              aria-label={label.text || undefined}
+              onClick={() => void handleTap(card)}
+              onContextMenu={(e) => e.preventDefault()}
+            >
+              <span className="sound-rings" aria-hidden="true">
+                <i />
+                <i />
+              </span>
+              <CardFace
+                imageId={card.imageId}
+                placeholder={card.placeholder}
+                label={label.text}
+                labelLang={label.lang}
+                isFallback={label.isFallback}
+                showLabel={settings.showLabels}
+              />
+            </button>
+            )
+          })}
+        </main>
+      )}
+    </div>
+  )
+}

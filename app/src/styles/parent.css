@@ -1,0 +1,468 @@
+/* ---------- parent mode ---------- */
+
+.parent-screen {
+  min-height: 100%;
+  max-width: calc(var(--column) + 2 * var(--gutter));
+  margin: 0 auto;
+  padding: calc(env(safe-area-inset-top) + 8px) calc(env(safe-area-inset-right) + var(--gutter))
+    calc(env(safe-area-inset-bottom) + 40px) calc(env(safe-area-inset-left) + var(--gutter));
+  animation: fade-in 180ms ease-out;
+}
+
+.parent-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-inline: -8px;
+  min-height: 56px;
+}
+
+.parent-head {
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 16px;
+  margin: 8px 0 14px;
+}
+
+.eyebrow {
+  color: var(--firouzeh);
+  font-weight: 800;
+  font-size: 15px;
+}
+
+.parent-title {
+  font-size: clamp(30px, 6vw, 42px);
+  font-weight: 800;
+  line-height: 1.15;
+  letter-spacing: -0.01em;
+}
+
+.parent-title:lang(fa) {
+  letter-spacing: 0;
+  line-height: 1.4;
+}
+
+.parent-hint {
+  margin-bottom: 18px;
+}
+
+.board-tabs-parent {
+  margin-bottom: 14px;
+}
+
+.manage-grid {
+  display: grid;
+  grid-template-columns: repeat(var(--cols, 3), minmax(0, 1fr));
+  gap: var(--gap-manage);
+  container-type: inline-size;
+  align-items: start;
+}
+
+.manage-tile {
+  display: grid;
+  gap: 8px;
+  min-width: 0;
+  touch-action: manipulation;
+}
+
+.manage-tile[data-dragging] {
+  z-index: 5;
+  position: relative;
+}
+
+.manage-tile[data-dragging] .card {
+  transform: scale(1.04) rotate(-1.5deg);
+  box-shadow: var(--shadow-panel);
+}
+
+.manage-tile[data-hidden] .card-photo {
+  opacity: 0.45;
+}
+
+.card-manage {
+  cursor: grab;
+}
+
+.card-manage:active {
+  cursor: grabbing;
+}
+
+.badge {
+  /* Scales with the card (its container), so it stays a small corner tag on narrow tiles. */
+  position: absolute;
+  top: clamp(8px, 7cqi, 16px);
+  inset-inline-start: clamp(8px, 7cqi, 16px);
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: clamp(1px, 1.5cqi, 3px) clamp(6px, 5cqi, 10px);
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.92);
+  color: var(--ink-2);
+  font-size: clamp(10px, 8.5cqi, 13px);
+  font-weight: 800;
+}
+
+.badge-muted {
+  inset-inline-start: auto;
+  inset-inline-end: 16px;
+}
+
+.audio-status {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  min-width: 0;
+  padding: 0 6px;
+  font-size: 14px;
+  font-weight: 700;
+  color: var(--warn);
+}
+
+.audio-status span {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.audio-status svg {
+  flex: none;
+}
+
+.add-tile {
+  display: grid;
+  place-items: center;
+  align-content: center;
+  gap: 8px;
+  aspect-ratio: 0.86;
+  border: 2px dashed var(--paper-3);
+  border-radius: var(--radius-card);
+  background: transparent;
+  color: var(--firouzeh);
+  font-weight: 800;
+}
+
+@media (hover: hover) {
+  .add-tile:hover {
+    border-color: var(--firouzeh);
+    background: var(--firouzeh-soft);
+  }
+}
+
+/* ---------- settings ---------- */
+
+.settings .parent-title {
+  margin: 8px 0 18px;
+}
+
+.set-group {
+  display: grid;
+  gap: 14px;
+  justify-items: start;
+  padding: 22px 0;
+  border-top: 1px solid var(--line);
+}
+
+.set-group > * {
+  max-width: 100%;
+}
+
+.set-group h2 {
+  font-size: 19px;
+  font-weight: 800;
+}
+
+.set-group .toggle-row {
+  width: 100%;
+}
+
+.field-caption {
+  font-weight: 700;
+  color: var(--ink-2);
+  font-size: 15px;
+  margin-bottom: -6px;
+}
+
+.child-row {
+  display: flex;
+  align-items: flex-end;
+  gap: 16px;
+  width: 100%;
+}
+
+.grow {
+  flex: 1;
+}
+
+.avatar {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 76px;
+  height: 76px;
+  padding: 0;
+  border: 0;
+  border-radius: 24px;
+  overflow: hidden;
+  background: var(--paper-2);
+  color: var(--ink-3);
+  box-shadow: inset 0 0 0 1.5px var(--line);
+}
+
+.avatar img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.board-list {
+  display: grid;
+  gap: 14px;
+  width: 100%;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.board-row {
+  display: grid;
+  gap: 10px;
+  padding: 16px;
+  border-radius: 20px;
+  background: var(--mat);
+  box-shadow: var(--shadow-card);
+  justify-items: start;
+}
+
+.board-fields {
+  display: grid;
+  gap: 12px;
+  width: 100%;
+}
+
+.privacy {
+  padding: 18px 20px;
+  border-radius: 20px;
+  background: var(--firouzeh-soft);
+  color: var(--firouzeh-ink);
+  font-weight: 700;
+}
+
+/* ---------- PIN ---------- */
+
+.pin-panel {
+  width: min(100%, 380px);
+}
+
+.pin {
+  position: relative;
+  display: grid;
+  justify-items: center;
+  gap: 10px;
+  text-align: center;
+}
+
+.pin-close {
+  position: absolute;
+  top: -14px;
+  inset-inline-end: -10px;
+}
+
+.pin-title {
+  font-size: 22px;
+  font-weight: 800;
+  padding: 0 40px;
+}
+
+.pin-sub {
+  color: var(--ink-2);
+  max-width: 32ch;
+}
+
+.pin-dots {
+  display: flex;
+  gap: 16px;
+  margin: 10px 0 0;
+}
+
+.pin-dots span {
+  width: 18px;
+  height: 18px;
+  border-radius: 50%;
+  box-shadow: inset 0 0 0 2px var(--ink-3);
+  transition:
+    background-color 120ms,
+    transform 120ms var(--ease);
+}
+
+.pin-dots span[data-on] {
+  background: var(--firouzeh);
+  box-shadow: none;
+  transform: scale(1.1);
+}
+
+.pin-dots[data-shake] {
+  animation: shake 400ms;
+}
+
+@keyframes shake {
+  20%,
+  60% {
+    transform: translateX(-8px);
+  }
+  40%,
+  80% {
+    transform: translateX(8px);
+  }
+}
+
+.pin-error {
+  min-height: 1.5em;
+  color: var(--rec);
+  font-weight: 700;
+  font-size: 15px;
+}
+
+.pin-keys {
+  display: grid;
+  grid-template-columns: repeat(3, 76px);
+  gap: 12px;
+}
+
+.pin-key {
+  display: grid;
+  place-items: center;
+  width: 76px;
+  height: 76px;
+  border: 0;
+  border-radius: 50%;
+  background: var(--mat);
+  box-shadow: var(--shadow-card);
+  font-size: 28px;
+  font-weight: 700;
+  transition: transform var(--press-ms) var(--ease);
+}
+
+.pin-key:lang(fa) {
+  font-family: var(--font-fa);
+}
+
+.pin-key:active {
+  transform: scale(0.93);
+  background: var(--paper-2);
+}
+
+.pin-key-muted {
+  background: transparent;
+  box-shadow: none;
+  color: var(--ink-2);
+}
+
+@media (max-height: 640px) {
+  .pin-keys {
+    grid-template-columns: repeat(3, 64px);
+  }
+  .pin-key {
+    width: 64px;
+    height: 64px;
+  }
+}
+
+/*
+  Phone on its side: the keypad can't fit under the title and dots, so they sit side by side.
+  Title, dots and any error stay visible while typing.
+*/
+@media (max-height: 520px) and (orientation: landscape) {
+  .pin-panel {
+    width: min(100%, 620px);
+    padding-block: 18px;
+  }
+  .pin {
+    grid-template-columns: 1fr auto;
+    align-items: center;
+    column-gap: 28px;
+    row-gap: 6px;
+  }
+  .pin > :not(.pin-keys, .pin-close) {
+    grid-column: 1;
+  }
+  .pin-keys {
+    grid-column: 2;
+    grid-row: 1 / span 6;
+    grid-template-columns: repeat(3, 56px);
+    gap: 8px;
+  }
+  .pin-key {
+    width: 56px;
+    height: 56px;
+    font-size: 24px;
+  }
+  .pin-title {
+    padding: 0 40px;
+  }
+  /* The keypad now fills the end side, so the close button moves to the start corner. */
+  .pin-close {
+    inset-inline-end: auto;
+    inset-inline-start: -10px;
+  }
+}
+
+.parent-id {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+}
+
+.parent-avatar {
+  width: 64px;
+  height: 64px;
+  border-radius: 22px;
+  object-fit: cover;
+  box-shadow: 0 0 0 3px var(--mat), var(--shadow-card);
+}
+
+.install {
+  display: grid;
+  gap: 14px;
+  margin: 0 0 20px;
+  padding: 18px 20px;
+  border-radius: 24px;
+  background: var(--saffron-soft);
+}
+
+.install h2 {
+  font-size: 18px;
+  font-weight: 800;
+  margin-bottom: 4px;
+}
+
+.install p {
+  color: var(--ink-2);
+  font-size: 15px;
+}
+
+.install-steps {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin-top: 10px;
+  padding: 10px 14px;
+  border-radius: 14px;
+  background: var(--mat);
+  color: var(--ink) !important;
+  font-weight: 700;
+}
+
+.share-glyph {
+  flex: none;
+  color: #0a84ff;
+}
+
+.install-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+

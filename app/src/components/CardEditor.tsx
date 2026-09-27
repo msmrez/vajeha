@@ -1,0 +1,301 @@
+import { useRef, useState } from 'react'
+import { voicePlayer } from '../audio/player'
+import {
+  draftFromCard,
+  hasAudio,
+  isDraftDirty,
+  isDraftSavable,
+  type CardDraft,
+  type LangDraft,
+} from '../data/draft'
+import { getMedia } from '../data/repo'
+import type { Card, Lang } from '../data/types'
+import { useI18n } from '../i18n/I18nProvider'
+import { STRINGS } from '../i18n/strings'
+import { useStore } from '../state/AppStore'
+import { CardFace } from './CardFace'
+import { ConfirmDialog } from './ConfirmDialog'
+import { displayLabel, otherLang } from '../data/labels'
+import { Icon } from './Icon'
+import { PhotoCropper } from './PhotoCropper'
+import { RecordControl } from './RecordControl'
+
+interface CardEditorProps {
+  readonly card: Card | null
+  readonly boardId: string
+  readonly title?: string
+  readonly onClose: () => void
+  readonly onSaved?: (card: Card) => void
+  readonly closeLabel?: string
+}
+
+export function CardEditor({ card, boardId, title, onClose, onSaved, closeLabel }: CardEditorProps) {
+  const { t, lang } = useI18n()
+  const store = useStore()
+  const [draft, setDraft] = useState<CardDraft>(() => draftFromCard(card, boardId))
+  const [cropFile, setCropFile] = useState<File | null>(null)
+  const [saving, setSaving] = useState(false)
+  const [error, setError] = useState<string | null>(null)
+  const [confirmDelete, setConfirmDelete] = useState(false)
+  const [askSave, setAskSave] = useState(false)
+  const cameraInput = useRef<HTMLInputElement>(null)
+  const libraryInput = useRef<HTMLInputElement>(null)
+
+  // The parent's own language first; the other follows.
+  const order: Lang[] = lang === 'fa' ? ['fa', 'en'] : ['en', 'fa']
+  const editorKey = card?.id ?? 'new'
+
+  const setLang = (l: Lang, patch: Partial<LangDraft>) =>
+    setDraft((d) => ({ ...d, content: { ...d.content, [l]: { ...d.content[l], ...patch } } }))
+
+  const pickFile = (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0]
+    e.target.value = ''
+    if (file) setCropFile(file)
+  }
+
+  const save = async () => {
+    if (!isDraftSavable(draft)) {
+      setError(t('needSomething'))
+      return
+    }
+    setSaving(true)
+    setError(null)
+    try {
+      voicePlayer.stop()
+      const saved = await store.saveCardDraft(draft)
+      onSaved?.(saved)
+      onClose()
+    } catch (err) {
+      console.error('[vajeha] save failed', err)
+      setError(t('somethingWrong'))
+      setSaving(false)
+    }
+  }
+
+  const close = () => {
+    voicePlayer.stop()
+    if (isDraftDirty(draft) && isDraftSavable(draft)) {
+      setAskSave(true)
+      return
+    }
+    onClose()
+  }
+
+  const previewPlay = async (l: Lang) => {
+    voicePlayer.unlock()
+    const c = draft.content[l]
+    const key = `${editorKey}:preview:${l}`
+    if (c.newAudio) return voicePlayer.play(key, `draft:${editorKey}:${l}`, c.newAudio.blob)
+    if (!c.audioId) return
+    const record = await getMedia(c.audioId)
+    if (record) voicePlayer.play(key, c.audioId, record.blob)
+  }
+
+  const previewLabel = displayLabel(draft.content, lang)
+  const hasPhotoNow = draft.newImage !== null || draft.imageId !== null
+  const siblings = card ? store.cardsOf(card.boardId) : []
+  const index = card ? siblings.findIndex((c) => c.id === card.id) : -1
+
+  return (
+    <div className="editor" role="dialog" aria-modal="true" aria-labelledby="editor-title">
+      <header className="editor-top">
+        <button type="button" className="icon-btn" onClick={close} aria-label={closeLabel ?? t('back')}>
+          <Icon name="back" />
+        </button>
+        <h1 id="editor-title">{title ?? (card ? t('editCard') : t('newCard'))}</h1>
+        <span />
+      </header>
+
+      <div className="editor-body">
+        <section className="editor-photo" aria-label={t('photo')}>
+          <div className="card card-static card-preview">
+            <CardFace
+              imageId={draft.imageId}
+              imageBlob={draft.newImage}
+              placeholder={draft.placeholder}
+              label={previewLabel.text}
+              labelLang={previewLabel.lang}
+              isFallback={previewLabel.isFallback}
+              secondary={previewLabel.isFallback ? null : { text: draft.content[otherLang(lang)].label, lang: otherLang(lang) }}
+              showLabel
+            />
+          </div>
+          <div className="photo-actions">
+            <button type="button" className="btn btn-soft" onClick={() => cameraInput.current?.click()}>
+              <Icon name="camera" />
+              <span>{t('takePhoto')}</span>
+            </button>
+            <button type="button" className="btn btn-soft" onClick={() => libraryInput.current?.click()}>
+              <Icon name="image" />
+              <span>{hasPhotoNow ? t('replacePhoto') : t('choosePhoto')}</span>
+            </button>
+          </div>
+          <input ref={cameraInput} type="file" accept="image/*" capture="environment" hidden onChange={pickFile} />
+          <input ref={libraryInput} type="file" accept="image/*" hidden onChange={pickFile} />
+          <div className="preview-row">
+            <span className="preview-label">{t('preview')}</span>
+            {order.map((l) => (
+              <button
+                key={l}
+                type="button"
+                className="chip"
+                disabled={!hasAudio(draft.content[l])}
+                onClick={() => void previewPlay(l)}
+              >
+                <Icon name="play" size={16} filled />
+                <span lang={l}>{STRINGS[l].languageName}</span>
+              </button>
+            ))}
+          </div>
+        </section>
+
+        <div className="editor-langs">
+          {order.map((l) => (
+            <section key={l} className="lang-panel" data-lang={l} aria-labelledby={`lang-${l}`}>
+              <h2 id={`lang-${l}`} lang={l} className="lang-name">
+                {STRINGS[l].languageName}
+              </h2>
+              <label className="field-label">
+                <span>{t('label')}</span>
+                <input
+                  className="field"
+                  lang={l}
+                  dir={l === 'fa' ? 'rtl' : 'ltr'}
+                  value={draft.content[l].label}
+                  maxLength={40}
+                  placeholder={l === 'fa' ? t('labelPlaceholderFa') : t('labelPlaceholderEn')}
+                  onChange={(e) => setLang(l, { label: e.target.value })}
+                  autoComplete="off"
+                  enterKeyHint="done"
+                />
+              </label>
+              <p className="hint" lang={l} dir={l === 'fa' ? 'rtl' : 'ltr'}>
+                {l === 'fa' ? t('recordHintFa') : t('recordHintEn')}
+              </p>
+              <RecordControl
+                playKey={`${editorKey}:${l}`}
+                value={draft.content[l]}
+                onRecorded={(r) => setLang(l, { newAudio: { blob: r.blob, duration: r.duration } })}
+                onRemove={() => {
+                  voicePlayer.stop()
+                  setLang(l, { newAudio: null, audioId: null, audioDuration: null })
+                }}
+              />
+            </section>
+          ))}
+        </div>
+
+        {card ? (
+          <section className="editor-more">
+            <label className="toggle-row">
+              <span>{t('showOnBoard')}</span>
+              <input
+                type="checkbox"
+                className="switch"
+                checked={draft.active}
+                onChange={(e) => setDraft((d) => ({ ...d, active: e.target.checked }))}
+              />
+            </label>
+            {store.boards.length > 1 ? (
+              <label className="toggle-row">
+                <span>{t('board')}</span>
+                <select
+                  className="field field-inline"
+                  value={draft.boardId}
+                  onChange={(e) => setDraft((d) => ({ ...d, boardId: e.target.value }))}
+                >
+                  {store.boards.map((b) => (
+                    <option key={b.id} value={b.id}>
+                      {b.name[lang]}
+                    </option>
+                  ))}
+                </select>
+              </label>
+            ) : null}
+            <div className="move-row">
+              <button
+                type="button"
+                className="btn btn-soft"
+                disabled={index <= 0}
+                onClick={() => void store.reorderCards(card.boardId, card.id, siblings[index - 1].id)}
+              >
+                <Icon name="arrowStart" />
+                <span>{t('moveEarlier')}</span>
+              </button>
+              <button
+                type="button"
+                className="btn btn-soft"
+                disabled={index < 0 || index >= siblings.length - 1}
+                onClick={() => void store.reorderCards(card.boardId, card.id, siblings[index + 1].id)}
+              >
+                <span>{t('moveLater')}</span>
+                <Icon name="arrowEnd" />
+              </button>
+            </div>
+            {confirmDelete ? (
+              <div className="confirm">
+                <p>{t('deleteConfirm')}</p>
+                <div className="row-end">
+                  <button type="button" className="btn btn-ghost" onClick={() => setConfirmDelete(false)}>
+                    {t('cancel')}
+                  </button>
+                  <button
+                    type="button"
+                    className="btn btn-danger"
+                    onClick={() => {
+                      voicePlayer.stop()
+                      void store.removeCard(card).then(onClose)
+                    }}
+                  >
+                    {t('delete')}
+                  </button>
+                </div>
+              </div>
+            ) : (
+              <button type="button" className="btn btn-danger-ghost" onClick={() => setConfirmDelete(true)}>
+                <Icon name="trash" />
+                <span>{t('deleteCard')}</span>
+              </button>
+            )}
+          </section>
+        ) : null}
+      </div>
+
+      <footer className="editor-foot">
+        {error ? (
+          <p className="form-error" role="alert">
+            {error}
+          </p>
+        ) : null}
+        <button type="button" className="btn btn-primary btn-lg btn-block" onClick={() => void save()} disabled={saving}>
+          {saving ? t('saving') : t('save')}
+        </button>
+      </footer>
+
+      {askSave ? (
+        <ConfirmDialog
+          title={t('unsavedTitle')}
+          body={t('unsavedBody')}
+          onDismiss={() => setAskSave(false)}
+          actions={[
+            { label: t('save'), onClick: () => { setAskSave(false); void save() } },
+            { label: t('discard'), tone: 'danger', onClick: onClose },
+            { label: t('keepEditing'), tone: 'ghost', onClick: () => setAskSave(false) },
+          ]}
+        />
+      ) : null}
+
+      {cropFile ? (
+        <PhotoCropper
+          file={cropFile}
+          onCancel={() => setCropFile(null)}
+          onDone={(blob) => {
+            setCropFile(null)
+            setDraft((d) => ({ ...d, newImage: blob }))
+          }}
+        />
+      ) : null}
+    </div>
+  )
+}

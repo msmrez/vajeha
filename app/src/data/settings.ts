@@ -1,0 +1,38 @@
+import {
+  COLUMN_CHOICES,
+  DEFAULT_SETTINGS,
+  REPEAT_WAIT_CHOICES,
+  type Columns,
+  type RepeatWait,
+  type Settings,
+} from './types'
+
+/** Before columns existed, parents chose a card size; each maps to the column count that looked closest. */
+const COLUMNS_FROM_CARD_SIZE: Readonly<Record<string, Columns>> = { l: 2, m: 3, s: 4 }
+
+function isColumns(value: unknown): value is Columns {
+  return COLUMN_CHOICES.includes(value as Columns)
+}
+
+function pickColumns(stored: Record<string, unknown>): Columns {
+  if (isColumns(stored.columns)) return stored.columns
+  const migrated = typeof stored.cardSize === 'string' ? COLUMNS_FROM_CARD_SIZE[stored.cardSize] : undefined
+  return migrated ?? DEFAULT_SETTINGS.columns
+}
+
+function pickRepeatWait(stored: Record<string, unknown>): RepeatWait {
+  return REPEAT_WAIT_CHOICES.includes(stored.repeatWait as RepeatWait)
+    ? (stored.repeatWait as RepeatWait)
+    : DEFAULT_SETTINGS.repeatWait
+}
+
+/** Fills defaults and upgrades older stored settings (device storage or a backup file). */
+export function normalizeSettings(stored: Record<string, unknown>): Settings {
+  const { cardSize: _legacy, ...rest } = stored
+  return {
+    ...DEFAULT_SETTINGS,
+    ...(rest as Partial<Settings>),
+    columns: pickColumns(stored),
+    repeatWait: pickRepeatWait(stored),
+  }
+}

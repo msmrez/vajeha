@@ -1,0 +1,37 @@
+import { openDB, type DBSchema, type IDBPDatabase } from 'idb'
+import type { Board, Card, MediaRecord, Settings } from './types'
+
+interface VajehaDB extends DBSchema {
+  settings: { key: string; value: Settings }
+  boards: { key: string; value: Board }
+  cards: { key: string; value: Card; indexes: { byBoard: string } }
+  media: { key: string; value: MediaRecord }
+}
+
+export type Database = IDBPDatabase<VajehaDB>
+
+const DB_NAME = 'vajeha'
+const DB_VERSION = 1
+
+let dbPromise: Promise<Database> | null = null
+
+export function getDb(): Promise<Database> {
+  if (!dbPromise) {
+    dbPromise = openDB<VajehaDB>(DB_NAME, DB_VERSION, {
+      upgrade(db) {
+        db.createObjectStore('settings')
+        db.createObjectStore('boards', { keyPath: 'id' })
+        const cards = db.createObjectStore('cards', { keyPath: 'id' })
+        cards.createIndex('byBoard', 'boardId')
+        db.createObjectStore('media', { keyPath: 'id' })
+      },
+    })
+  }
+  return dbPromise
+}
+
+/** Test helper: forget the cached connection so a fresh fake DB can be used. */
+export async function resetDbForTests(): Promise<void> {
+  if (dbPromise) (await dbPromise).close()
+  dbPromise = null
+}

@@ -1,0 +1,346 @@
+/* ---------- the child's board ---------- */
+
+.child-screen {
+  min-height: 100%;
+  padding: calc(env(safe-area-inset-top) + 10px) calc(env(safe-area-inset-right) + var(--gutter))
+    calc(env(safe-area-inset-bottom) + var(--gutter)) calc(env(safe-area-inset-left) + var(--gutter));
+  user-select: none;
+  -webkit-user-select: none;
+  -webkit-touch-callout: none;
+}
+
+.child-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  min-height: 48px;
+  margin-bottom: 8px;
+}
+
+/*
+  The parent picks the column count, so a card keeps its row and column on every device and in both
+  orientations; only the card size follows the screen. Very wide screens cap the card size and centre
+  the grid instead of growing cards past what fits on screen.
+*/
+.child-grid {
+  display: grid;
+  grid-template-columns: repeat(var(--cols, 3), minmax(0, 1fr));
+  gap: var(--gap);
+  align-items: start;
+  max-width: calc(var(--cols, 3) * var(--card-max) + (var(--cols, 3) - 1) * var(--gap));
+  margin-inline: auto;
+  container-type: inline-size;
+}
+
+/* The card: a printed photo on a white mat. */
+.card {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  /* --card-w: one card's share of the grid, so small cards get a thinner mat instead of a squeezed label. */
+  --card-w: calc(100cqi / var(--cols, 3));
+  gap: clamp(4px, calc(var(--card-w) * 0.035), 8px);
+  width: 100%;
+  padding: clamp(4px, calc(var(--card-w) * 0.04), 9px) clamp(4px, calc(var(--card-w) * 0.04), 9px)
+    clamp(5px, calc(var(--card-w) * 0.045), 10px);
+  border: 0;
+  border-radius: var(--radius-card);
+  background: var(--mat);
+  box-shadow: var(--shadow-card);
+  text-align: center;
+  container-type: inline-size;
+  transition:
+    transform var(--press-ms) var(--ease),
+    box-shadow var(--press-ms) var(--ease);
+  -webkit-touch-callout: none;
+}
+
+.card:active {
+  transform: scale(0.955) translateY(2px);
+  box-shadow: var(--shadow-press);
+}
+
+.card-static:active {
+  transform: none;
+  box-shadow: var(--shadow-card);
+}
+
+.card-photo {
+  position: relative;
+  display: grid;
+  place-items: center;
+  width: 100%;
+  aspect-ratio: 1;
+  border-radius: var(--radius-photo);
+  overflow: hidden;
+  background: var(--tone-blank);
+}
+
+.card-photo img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  pointer-events: none;
+}
+
+.card-photo[data-tone='saffron'] { background: var(--tone-saffron); }
+.card-photo[data-tone='firouzeh'] { background: var(--tone-firouzeh); }
+.card-photo[data-tone='rose'] { background: var(--tone-rose); }
+.card-photo[data-tone='pistachio'] { background: var(--tone-pistachio); }
+.card-photo[data-tone='lavender'] { background: var(--tone-lavender); }
+.card-photo[data-tone='sky'] { background: var(--tone-sky); }
+
+.card-emoji {
+  font-size: 44cqi;
+  line-height: 1;
+  font-family: 'Apple Color Emoji', 'Segoe UI Emoji', 'Noto Color Emoji', sans-serif;
+}
+
+.card-label {
+  display: block;
+  align-self: stretch;
+  text-align: center;
+  padding: 0 clamp(0px, 2cqi, 4px) 2px;
+  font-weight: 800;
+  font-size: clamp(11px, 14.5cqi, 30px);
+  line-height: 1.25;
+  color: var(--ink);
+  overflow-wrap: break-word;
+  hyphens: auto;
+  unicode-bidi: isolate;
+}
+
+.card-label:lang(fa) {
+  font-weight: 700;
+  line-height: 1.45;
+}
+
+/* Voice rings: the one flourish — the card visibly "speaks" while its recording plays. */
+.sound-rings {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  border-radius: inherit;
+}
+
+.sound-rings i {
+  position: absolute;
+  inset: -2px;
+  border-radius: inherit;
+  border: 3px solid var(--saffron);
+  opacity: 0;
+}
+
+.card[data-playing] {
+  box-shadow:
+    0 0 0 3px var(--saffron),
+    var(--shadow-card);
+}
+
+.card[data-playing] .sound-rings i {
+  animation: voice-ring 1.3s var(--ease) infinite;
+}
+
+.card[data-playing] .sound-rings i:nth-child(2) {
+  animation-delay: 0.65s;
+}
+
+@keyframes voice-ring {
+  0% {
+    opacity: 0.85;
+    transform: scale(1);
+  }
+  100% {
+    opacity: 0;
+    transform: scale(1.13);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .card[data-playing] .sound-rings i {
+    animation: none;
+  }
+}
+
+/* Parent entry: small, quiet, deliberate. */
+.parent-corner {
+  flex: none;
+  width: 48px;
+  height: 48px;
+  margin-inline-start: auto;
+  padding: 4px;
+  border: 0;
+  border-radius: 50%;
+  background: transparent;
+  touch-action: none;
+  -webkit-touch-callout: none;
+}
+
+.parent-corner svg {
+  width: 100%;
+  height: 100%;
+  transform: rotate(-90deg);
+}
+
+.pc-track {
+  fill: none;
+  stroke: transparent;
+  stroke-width: 3;
+}
+
+.pc-fill {
+  fill: none;
+  stroke: var(--firouzeh);
+  stroke-width: 3.5;
+  stroke-linecap: round;
+}
+
+.pc-dot {
+  fill: var(--paper-3);
+  transition: fill 200ms;
+}
+
+.parent-corner[data-holding] .pc-track {
+  stroke: var(--paper-3);
+}
+
+.parent-corner[data-holding] .pc-dot {
+  fill: var(--firouzeh);
+}
+
+/* Board tabs only exist when a family has made more than one board. */
+.board-tabs {
+  display: flex;
+  gap: 8px;
+  overflow-x: auto;
+  scrollbar-width: none;
+  padding: 2px;
+}
+
+.board-tab {
+  flex: none;
+  min-height: 52px;
+  padding: 0 22px;
+  border: 0;
+  border-radius: 18px;
+  background: var(--paper-2);
+  color: var(--ink-2);
+  font-weight: 800;
+  font-size: 18px;
+}
+
+.board-tab[aria-pressed='true'] {
+  background: var(--mat);
+  color: var(--ink);
+  box-shadow: var(--shadow-card);
+}
+
+/* Empty board */
+.empty-board {
+  display: grid;
+  justify-items: center;
+  align-content: center;
+  gap: 22px;
+  min-height: 70dvh;
+  text-align: center;
+}
+
+.empty-mat {
+  display: flex;
+  gap: 12px;
+}
+
+.empty-mat span {
+  width: 76px;
+  height: 92px;
+  border-radius: 20px;
+  background: var(--mat);
+  box-shadow: var(--shadow-card);
+  transform: rotate(-6deg);
+}
+
+.empty-mat span:nth-child(2) {
+  transform: translateY(-10px);
+  background: var(--tone-saffron);
+}
+
+.empty-mat span:nth-child(3) {
+  transform: rotate(6deg);
+  background: var(--tone-firouzeh);
+}
+
+.empty-title {
+  max-width: 18ch;
+  font-size: clamp(26px, 5vw, 36px);
+  font-weight: 800;
+  line-height: 1.25;
+}
+
+.empty-title:lang(fa) {
+  line-height: 1.6;
+}
+
+/* First-run tip pointing at the parent corner. */
+.tip {
+  position: fixed;
+  top: calc(env(safe-area-inset-top) + 66px);
+  inset-inline-end: var(--gutter);
+  z-index: 40;
+  display: grid;
+  gap: 12px;
+  width: min(320px, calc(100% - 2 * var(--gutter)));
+  padding: 18px;
+  border-radius: 22px;
+  background: var(--ink);
+  color: var(--paper);
+  box-shadow: var(--shadow-panel);
+  animation: rise-in 260ms var(--ease);
+}
+
+.tip-arrow {
+  position: absolute;
+  top: -8px;
+  inset-inline-end: 22px;
+  width: 18px;
+  height: 18px;
+  background: var(--ink);
+  transform: rotate(45deg);
+  border-radius: 3px;
+}
+
+.tip .btn {
+  justify-self: end;
+  min-height: 44px;
+}
+
+/* No photo yet: the first letter of the word, set large, so the tile is never blank. */
+.card-initial {
+  font-size: 46cqi;
+  font-weight: 900;
+  line-height: 1;
+  color: var(--ink-3);
+}
+
+.card-initial:lang(fa) {
+  font-weight: 800;
+}
+
+.card-label[data-fallback] {
+  color: var(--ink-3);
+}
+
+/* Parent views only: the other language's word, quieter. */
+.card-label-2 {
+  display: block;
+  align-self: stretch;
+  text-align: center;
+  margin-top: -6px;
+  padding: 0 4px 2px;
+  font-weight: 700;
+  font-size: clamp(13px, 8.5cqi, 18px);
+  line-height: 1.35;
+  color: var(--ink-3);
+  overflow-wrap: anywhere;
+  unicode-bidi: isolate;
+}

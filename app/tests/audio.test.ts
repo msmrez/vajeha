@@ -1,0 +1,93 @@
+import { act, renderHook } from '@testing-library/react'
+import { describe, expect, test, vi } from 'vitest'
+import { voicePlayer } from '../src/audio/player'
+import { isRecordingSupported, useRecorder } from '../src/audio/useRecorder'
+import { FakeAudioContext } from './setup'
+
+const wait = (ms: number) => new Promise((r) => setTimeout(r, ms))
+
+describe('voice player', () => {
+  test('decoded recordings play through Web Audio and a new play stops the old one', async () => {
+    await voicePlayer.preload('x', new Blob(['x']))
+    await voicePlayer.preload('y', new Blob(['y']))
+    const heard: (string | null)[] = []
+    const off = voicePlayer.subscribe((k) => heard.push(k))
+    voicePlayer.play('card-x', 'x')
+    voicePlayer.play('card-y', 'y')
+    expect(FakeAudioContext.started).toHaveLength(2)
+    expect(FakeAudioContext.stopped).toHaveLength(1)
+    voicePlayer.stop()
+    expect(heard).toEqual(['card-x', null, 'card-y', null])
+    off()
+  })
+
+  test('a finished recording clears the playing card', async () => {
+    await voicePlayer.preload('z', new Blob(['z']))
+    const heard: (string | null)[] = []
+    const off = voicePlayer.subscribe((k) => heard.push(k))
+    voicePlayer.play('card-z', 'z')
+    FakeAudioContext.started[0].onended?.()
+    expect(heard).toEqual(['card-z', null])
+    off()
+  })
+
+  test('unknown recordings do nothing; forget removes cached ones', async () => {
+    voicePlayer.play('nobody', 'missing')
+    expect(FakeAudioContext.started).toHaveLength(0)
+    await voicePlayer.preload('f', new Blob(['f']))
+    expect(voicePlayer.isReady('f')).toBe(true)
+    voicePlayer.forget('f')
+    expect(voicePlayer.isReady('f')).toBe(false)
+  })
+})
+
+describe('hold-to-record', () => {
+  test('supported in this environment', () => {
+    expect(isRecordingSupported()).toBe(true)
+  })
+
+  test('a proper hold produces a recording with its duration', async () => {
+    const onRecorded = vi.fn()
+    const { result } = renderHook(() => useRecorder(onRecorded))
+    await act(() => result.current.start())
+    expect(result.current.status).toBe('recording')
+    await act(() => wait(600))
+    act(() => result.current.stop())
+    expect(onRecorded).toHaveBeenCalledTimes(1)
+    expect(onRecorded.mock.calls[0][0].duration).toBeGreaterThanOrEqual(0.5)
+    expect(result.current.status).toBe('idle')
+  })
+
+  test('releasing before the microphone opens records nothing', async () => {
+    const onRecorded = vi.fn()
+    const { result } = renderHook(() => useRecorder(onRecorded))
+    let started!: Promise<void>
+    act(() => {
+      started = result.current.start()
+      result.current.stop()
+    })
+    await act(() => started)
+    expect(result.current.status).toBe('idle')
+    expect(onRecorded).not.toHaveBeenCalled()
+  })
+
+  test('a second press while the microphone is opening does not open a second stream', async () => {
+    const gum = navigator.mediaDevices.getUserMedia as unknown as ReturnType<typeof vi.fn>
+    gum.mockClear()
+    const { result } = renderHook(() => useRecorder(vi.fn()))
+    await act(async () => {
+      const a = result.current.start()
+      const b = result.current.start()
+      await Promise.all([a, b])
+    })
+    expect(gum).toHaveBeenCalledTimes(1)
+  })
+
+  test('a blocked microphone is reported', async () => {
+    const gum = navigator.mediaDevices.getUserMedia as unknown as ReturnType<typeof vi.fn>
+    gum.mockRejectedValueOnce(new DOMException('no', 'NotAllowedError'))
+    const { result } = renderHook(() => useRecorder(vi.fn()))
+    await act(() => result.current.start())
+    expect(result.current.error).toBe('blocked')
+  })
+})
