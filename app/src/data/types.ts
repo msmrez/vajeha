@@ -25,6 +25,16 @@ export interface Placeholder {
   readonly tone: Tone
 }
 
+/**
+ * How many grid cells a card spans each way: 1 = normal, 2 = big (2×2), 3 = biggest (3×3).
+ * Never smaller than one cell, so every card stays comfortably tappable. Clamped to the column count.
+ */
+export type CardSize = 1 | 2 | 3
+
+export const CARD_SIZES: readonly CardSize[] = [1, 2, 3] as const
+
+export const DEFAULT_CARD_SIZE: CardSize = 1
+
 export type Tone = 'saffron' | 'firouzeh' | 'rose' | 'pistachio' | 'lavender' | 'sky'
 
 export interface Card {
@@ -35,8 +45,28 @@ export interface Card {
   readonly placeholder: Placeholder | null
   readonly content: Readonly<Record<Lang, LocalizedContent>>
   readonly active: boolean
+  /** Missing on cards saved before sizes existed; read it through `sizeOf`. */
+  readonly size?: CardSize
   readonly createdAt: number
   readonly updatedAt: number
+}
+
+export function sizeOf(card: { readonly size?: CardSize }): CardSize {
+  return CARD_SIZES.includes(card.size as CardSize) ? (card.size as CardSize) : DEFAULT_CARD_SIZE
+}
+
+/** Grid cells a card spans each way on a board with `columns` columns (a card never overflows a row). */
+export function spanOf(card: { readonly size?: CardSize }, columns: Columns): CardSize {
+  return Math.min(sizeOf(card), columns) as CardSize
+}
+
+/** One tap the child made on the board that spoke (ignored taps are never logged). Kept on the device only. */
+export interface TapEvent {
+  readonly id: string
+  readonly cardId: string
+  readonly boardId: string
+  readonly lang: Lang
+  readonly at: number
 }
 
 export interface Board {
@@ -57,6 +87,8 @@ export interface Settings {
   readonly columns: Columns
   readonly repeatWait: RepeatWait
   readonly showLabels: boolean
+  /** Count the child's taps so parents can see which cards get used. */
+  readonly usageLog: boolean
   readonly activeBoardId: string | null
 }
 
@@ -83,6 +115,7 @@ export const DEFAULT_SETTINGS: Settings = {
   columns: 3,
   repeatWait: 0,
   showLabels: true,
+  usageLog: true,
   activeBoardId: null,
 }
 

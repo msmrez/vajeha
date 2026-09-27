@@ -9,7 +9,7 @@ import {
   type LangDraft,
 } from '../data/draft'
 import { getMedia } from '../data/repo'
-import type { Card, Lang } from '../data/types'
+import { CARD_SIZES, type Card, type CardSize, type Lang } from '../data/types'
 import { useI18n } from '../i18n/I18nProvider'
 import { STRINGS } from '../i18n/strings'
 import { useStore } from '../state/AppStore'
@@ -27,6 +27,52 @@ interface CardEditorProps {
   readonly onClose: () => void
   readonly onSaved?: (card: Card) => void
   readonly closeLabel?: string
+}
+
+const SIZE_NAMES = { 1: 'size1', 2: 'size2', 3: 'size3' } as const
+
+/** Smaller / bigger stepper. Normal is the smallest step: a card never shrinks below one grid cell. */
+function SizeControl({ value, onChange }: { value: CardSize; onChange: (size: CardSize) => void }) {
+  const { t, num } = useI18n()
+  const { settings } = useStore()
+  const index = CARD_SIZES.indexOf(value)
+  const clamped = value > settings.columns
+  return (
+    <section className="editor-size" aria-labelledby="size-title">
+      <div className="size-row">
+        <div>
+          <h2 id="size-title" className="size-title">
+            {t('cardSize')}
+          </h2>
+          <p className="size-value" aria-live="polite">
+            {t(SIZE_NAMES[value])}
+            {value > 1 ? <span className="size-cells">{num(`${value}×${value}`)}</span> : null}
+          </p>
+        </div>
+        <div className="size-steps">
+          <button
+            type="button"
+            className="btn btn-soft size-step"
+            disabled={index <= 0}
+            onClick={() => onChange(CARD_SIZES[index - 1])}
+          >
+            <Icon name="minus" />
+            <span>{t('sizeSmaller')}</span>
+          </button>
+          <button
+            type="button"
+            className="btn btn-soft size-step"
+            disabled={index >= CARD_SIZES.length - 1}
+            onClick={() => onChange(CARD_SIZES[index + 1])}
+          >
+            <Icon name="plus" />
+            <span>{t('sizeBigger')}</span>
+          </button>
+        </div>
+      </div>
+      <p className="hint">{clamped ? t('sizeClamped', { n: num(settings.columns) }) : t('sizeHint')}</p>
+    </section>
+  )
 }
 
 export function CardEditor({ card, boardId, title, onClose, onSaved, closeLabel }: CardEditorProps) {
@@ -185,6 +231,8 @@ export function CardEditor({ card, boardId, title, onClose, onSaved, closeLabel 
             </section>
           ))}
         </div>
+
+        <SizeControl value={draft.size} onChange={(size) => setDraft((d) => ({ ...d, size }))} />
 
         {card ? (
           <section className="editor-more">

@@ -7,6 +7,7 @@ import {
   type MediaKind,
   type MediaRecord,
   type Settings,
+  type TapEvent,
 } from './types'
 import { normalizeSettings } from './settings'
 
@@ -47,11 +48,13 @@ export async function saveBoard(board: Board): Promise<Board> {
 export async function deleteBoard(boardId: string): Promise<void> {
   const db = await getDb()
   const cards = await db.getAllFromIndex('cards', 'byBoard', boardId)
-  const tx = db.transaction(['boards', 'cards', 'media'], 'readwrite')
+  const tapIds = (await Promise.all(cards.map((c) => db.getAllKeysFromIndex('taps', 'byCard', c.id)))).flat()
+  const tx = db.transaction(['boards', 'cards', 'media', 'taps'], 'readwrite')
   await Promise.all([
     tx.objectStore('boards').delete(boardId),
     ...cards.map((c) => tx.objectStore('cards').delete(c.id)),
     ...cards.flatMap(mediaIdsOf).map((id) => tx.objectStore('media').delete(id)),
+    ...tapIds.map((id) => tx.objectStore('taps').delete(id)),
   ])
   await tx.done
 }
@@ -71,12 +74,15 @@ export async function saveCards(cards: readonly Card[]): Promise<void> {
   await tx.done
 }
 
+/** Deletes a card with its photo, recordings and usage history. */
 export async function deleteCard(card: Card): Promise<void> {
   const db = await getDb()
-  const tx = db.transaction(['cards', 'media'], 'readwrite')
+  const tapIds = await db.getAllKeysFromIndex('taps', 'byCard', card.id)
+  const tx = db.transaction(['cards', 'media', 'taps'], 'readwrite')
   await Promise.all([
     tx.objectStore('cards').delete(card.id),
     ...mediaIdsOf(card).map((id) => tx.objectStore('media').delete(id)),
+    ...tapIds.map((id) => tx.objectStore('taps').delete(id)),
   ])
   await tx.done
 }
@@ -114,25 +120,66 @@ export async function listMedia(): Promise<MediaRecord[]> {
   return db.getAll('media')
 }
 
+/* ---------- usage log ---------- */
+
+/** Taps older than this are dropped, so the log never grows without bound. */
+export const TAP_RETENTION_MS = 400 * 24 * 60 * 60 * 1000
+
+export async function logTap(tap: Omit<TapEvent, 'id'>): Promise<TapEvent> {
+  const db = await getDb()
+  const event: TapEvent = { id: newId(), ...tap }
+  await db.put('taps', event)
+  return event
+}
+
+/** Taps at or after `since` (all of them when omitted), oldest first. */
+export async function listTaps(since?: number): Promise<TapEvent[]> {
+  const db = await getDb()
+  return since === undefined ? db.getAllFromIndex('taps', 'byAt') : db.getAllFromIndex('taps', 'byAt', IDBKeyRange.lowerBound(since))
+}
+
+export async function clearTaps(): Promise<void> {
+  const db = await getDb()
+  await db.clear('taps')
+}
+
+/** Drops taps older than the retention window; returns how many were removed. */
+export async function pruneTaps(now: number = Date.now()): Promise<number> {
+  const db = await getDb()
+  const tx = db.transaction('taps', 'readwrite')
+  let removed = 0
+  let cursor = await tx.store.index('byAt').openCursor(IDBKeyRange.upperBound(now - TAP_RETENTION_MS, true))
+  while (cursor) {
+    await cursor.delete()
+    removed++
+    cursor = await cursor.continue()
+  }
+  await tx.done
+  return removed
+}
+
 /** Replaces everything on the device with the given snapshot (used by backup restore). */
 export async function replaceAll(snapshot: {
   settings: Settings
   boards: readonly Board[]
   cards: readonly Card[]
   media: readonly MediaRecord[]
+  taps: readonly TapEvent[]
 }): Promise<void> {
   const db = await getDb()
-  const tx = db.transaction(['settings', 'boards', 'cards', 'media'], 'readwrite')
+  const tx = db.transaction(['settings', 'boards', 'cards', 'media', 'taps'], 'readwrite')
   await Promise.all([
     tx.objectStore('boards').clear(),
     tx.objectStore('cards').clear(),
     tx.objectStore('media').clear(),
+    tx.objectStore('taps').clear(),
   ])
   await Promise.all([
     tx.objectStore('settings').put(snapshot.settings, SETTINGS_KEY),
     ...snapshot.boards.map((b) => tx.objectStore('boards').put(b)),
     ...snapshot.cards.map((c) => tx.objectStore('cards').put(c)),
     ...snapshot.media.map((m) => tx.objectStore('media').put(m)),
+    ...snapshot.taps.map((t) => tx.objectStore('taps').put(t)),
   ])
   await tx.done
 }

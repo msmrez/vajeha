@@ -1,19 +1,13 @@
 import { createContext, useContext, useEffect, useMemo, type ReactNode } from 'react'
 import type { Lang } from '../data/types'
 import { STRINGS, type StringKey } from './strings'
-import { dirOf, localizeDigits } from './format'
+import { dirOf, fillTemplate, localizeDigits } from './format'
 
 interface I18n {
   readonly lang: Lang
   readonly dir: 'rtl' | 'ltr'
   readonly t: (key: StringKey, vars?: Readonly<Record<string, string>>) => string
   readonly num: (value: string | number) => string
-}
-
-/** Replaces {name}-style placeholders; values are wrapped in bidi isolates so a Latin name can't reorder Persian text. */
-export function fillTemplate(template: string, vars?: Readonly<Record<string, string>>): string {
-  if (!vars) return template
-  return template.replace(/\{(\w+)\}/g, (m, k: string) => (k in vars ? `\u2068${vars[k]}\u2069` : m))
 }
 
 const I18nContext = createContext<I18n | null>(null)

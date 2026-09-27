@@ -1,9 +1,9 @@
-import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
+import { createContext, useCallback, useContext, useEffect, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from 'react'
 import * as repo from '../data/repo'
 import { move, nextOrder, renumber, sortByOrder } from '../data/order'
 import { planSave, type CardDraft } from '../data/draft'
 import { createFirstBoard, createStarterCards } from '../data/starter'
-import { DEFAULT_SETTINGS, type Board, type Card, type Lang, type Settings } from '../data/types'
+import { DEFAULT_CARD_SIZE, DEFAULT_SETTINGS, sizeOf, type Board, type Card, type Lang, type Settings } from '../data/types'
 import { newId } from '../lib/id'
 import { hashPin, newSalt } from '../lib/pin'
 import { voicePlayer } from '../audio/player'
@@ -30,6 +30,8 @@ interface AppActions {
   saveCardDraft(draft: CardDraft): Promise<Card>
   removeCard(card: Card): Promise<void>
   reorderCards(boardId: string, fromId: string, toId: string): Promise<void>
+  resetCardSizes(boardId: string): Promise<void>
+  logTap(card: Card, lang: Lang): void
   addBoard(): Promise<Board>
   renameBoard(board: Board, name: Record<Lang, string>): Promise<void>
   removeBoard(boardId: string): Promise<void>
@@ -50,7 +52,9 @@ export function AppStoreProvider({ children }: { children: ReactNode }) {
   const [state, setState] = useState<AppState>(INITIAL)
   // Latest settings, readable from async actions without waiting for a re-render.
   const settingsRef = useRef<Settings>(DEFAULT_SETTINGS)
-  settingsRef.current = state.settings
+  useLayoutEffect(() => {
+    settingsRef.current = state.settings
+  }, [state.settings])
 
   const reloadAll = useCallback(async () => {
     const [settings, boards, cards] = await Promise.all([repo.loadSettings(), repo.listBoards(), repo.listCards()])
@@ -63,6 +67,7 @@ export function AppStoreProvider({ children }: { children: ReactNode }) {
       console.error('[vajeha] could not open local storage', error)
       setState((s) => ({ ...s, ready: true }))
     })
+    repo.pruneTaps().catch((error: unknown) => console.warn('[vajeha] could not prune the usage log', error))
   }, [reloadAll])
 
   const updateSettings = useCallback(async (patch: Partial<Settings>) => {
@@ -152,6 +157,28 @@ export function AppStoreProvider({ children }: { children: ReactNode }) {
     [state.cards],
   )
 
+  const resetCardSizes = useCallback(
+    async (boardId: string) => {
+      const now = Date.now()
+      const changed = state.cards
+        .filter((c) => c.boardId === boardId && sizeOf(c) !== DEFAULT_CARD_SIZE)
+        .map((c) => ({ ...c, size: DEFAULT_CARD_SIZE, updatedAt: now }))
+      if (changed.length === 0) return
+      const byId = new Map(changed.map((c) => [c.id, c]))
+      setState((s) => ({ ...s, cards: s.cards.map((c) => byId.get(c.id) ?? c) }))
+      await repo.saveCards(changed)
+    },
+    [state.cards],
+  )
+
+  // Fire and forget: the child's tap must never wait on (or fail because of) the log.
+  const logTap = useCallback((card: Card, lang: Lang) => {
+    if (!settingsRef.current.usageLog) return
+    repo
+      .logTap({ cardId: card.id, boardId: card.boardId, lang, at: Date.now() })
+      .catch((error: unknown) => console.warn('[vajeha] could not log a tap', error))
+  }, [])
+
   const addBoard = useCallback(async () => {
     const board: Board = {
       id: newId(),
@@ -214,6 +241,8 @@ export function AppStoreProvider({ children }: { children: ReactNode }) {
       saveCardDraft,
       removeCard,
       reorderCards,
+      resetCardSizes,
+      logTap,
       addBoard,
       renameBoard,
       removeBoard,
@@ -229,6 +258,8 @@ export function AppStoreProvider({ children }: { children: ReactNode }) {
     saveCardDraft,
     removeCard,
     reorderCards,
+    resetCardSizes,
+    logTap,
     addBoard,
     renameBoard,
     removeBoard,

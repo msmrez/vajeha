@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useRef, useState } from 'react'
+import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react'
 
 export type RecorderStatus = 'idle' | 'starting' | 'recording'
 export type RecorderError = 'blocked' | 'unavailable' | 'tooShort' | null
@@ -38,7 +38,9 @@ export function useRecorder(onRecorded: (recording: Recording) => void) {
   const unmountedRef = useRef(false)
   const timerRef = useRef<number | null>(null)
   const onRecordedRef = useRef(onRecorded)
-  onRecordedRef.current = onRecorded
+  useLayoutEffect(() => {
+    onRecordedRef.current = onRecorded
+  }, [onRecorded])
 
   const clearTimer = () => {
     if (timerRef.current !== null) window.clearInterval(timerRef.current)

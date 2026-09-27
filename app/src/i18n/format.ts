@@ -23,3 +23,9 @@ export function toLatinDigits(value: string): string {
     .replace(/[۰-۹]/g, (d) => String(d.charCodeAt(0) - 0x06f0))
     .replace(/[٠-٩]/g, (d) => String(d.charCodeAt(0) - 0x0660))
 }
+
+/** Replaces {name}-style placeholders; values are wrapped in bidi isolates so a Latin name can't reorder Persian text. */
+export function fillTemplate(template: string, vars?: Readonly<Record<string, string>>): string {
+  if (!vars) return template
+  return template.replace(/\{(\w+)\}/g, (m, k: string) => (k in vars ? `\u2068${vars[k]}\u2069` : m))
+}

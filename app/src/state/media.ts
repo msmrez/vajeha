@@ -43,22 +43,20 @@ export function releaseAllMedia() {
 }
 
 export function useMediaUrl(id: string | null): string | null {
-  const [url, setUrl] = useState<string | null>(() => peekMediaUrl(id))
+  // The loaded URL remembers which id it belongs to, so a new id never shows the previous photo.
+  const [loaded, setLoaded] = useState<{ id: string; url: string | null } | null>(null)
   useEffect(() => {
+    if (!id) return
     let alive = true
-    if (!id) {
-      setUrl(null)
-      return
-    }
-    setUrl(peekMediaUrl(id))
-    void mediaUrl(id).then((u) => {
-      if (alive) setUrl(u)
+    void mediaUrl(id).then((url) => {
+      if (alive) setLoaded({ id, url })
     })
     return () => {
       alive = false
     }
   }, [id])
-  return url
+  if (!id) return null
+  return loaded?.id === id ? loaded.url : peekMediaUrl(id)
 }
 
 /** Preview URL for an in-memory blob (e.g. a freshly cropped photo not yet saved). */

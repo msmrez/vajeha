@@ -2,7 +2,7 @@ import { useEffect, useRef, useState, type CSSProperties } from 'react'
 import { voicePlayer } from '../audio/player'
 import { createTapGuard, type TapGuard } from '../audio/tapGuard'
 import { getMedia } from '../data/repo'
-import type { Card } from '../data/types'
+import { spanOf, type Card } from '../data/types'
 import { useI18n } from '../i18n/I18nProvider'
 import { useStore } from '../state/AppStore'
 import { CardFace } from './CardFace'
@@ -78,6 +78,7 @@ export function ChildBoard({ onOpenParent, onAddFirstCard }: ChildBoardProps) {
   const handleTap = async (card: Card) => {
     voicePlayer.unlock()
     if (!guard.accept(card.id, settings.repeatWait * 1000)) return
+    store.logTap(card, lang)
     const tap = ++tapSeq.current
     const audioId = card.content[lang].audioId
     if (!audioId) {
@@ -143,6 +144,7 @@ export function ChildBoard({ onOpenParent, onAddFirstCard }: ChildBoardProps) {
               key={card.id}
               type="button"
               className="card"
+              data-span={spanOf(card, settings.columns)}
               data-playing={playing === card.id || undefined}
               aria-label={label.text || undefined}
               onClick={() => void handleTap(card)}

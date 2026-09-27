@@ -31,6 +31,40 @@
   max-width: calc(var(--cols, 3) * var(--card-max) + (var(--cols, 3) - 1) * var(--gap));
   margin-inline: auto;
   container-type: inline-size;
+  /* A big card leaves gaps above or beside it; later cards fill them. The result depends only on
+     the parent's order and sizes, so every card still keeps its place on every device. */
+  grid-auto-flow: row dense;
+}
+
+/* Bigger cards, chosen by the parent: 2×2 or 3×3 cells, never more than the row holds. */
+[data-span='2'] {
+  grid-column: span 2;
+  grid-row: span 2;
+}
+
+[data-span='3'] {
+  grid-column: span 3;
+  grid-row: span 3;
+}
+
+/* A big card fills every row it spans: its photo grows to the height the rows need
+   (a touch taller than square), so it lines up with the cards beside it. */
+.card[data-span]:not([data-span='1']),
+.manage-tile[data-span]:not([data-span='1']) .card {
+  align-self: stretch;
+  height: 100%;
+}
+
+.card[data-span]:not([data-span='1']) .card-photo,
+.manage-tile[data-span]:not([data-span='1']) .card-photo {
+  flex: 1;
+  aspect-ratio: auto;
+  min-height: 0;
+}
+
+.manage-tile[data-span]:not([data-span='1']) {
+  align-self: stretch;
+  grid-template-rows: 1fr auto;
 }
 
 /* The card: a printed photo on a white mat. */

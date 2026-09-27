@@ -9,12 +9,14 @@ import { Onboarding } from './components/Onboarding'
 import { ParentGate } from './components/ParentGate'
 import { ParentHome } from './components/ParentHome'
 import { SettingsScreen } from './components/SettingsScreen'
+import { UsageScreen } from './components/UsageScreen'
 
 type View =
   | { name: 'child' }
   | { name: 'gate'; then: 'parent' | 'addCard' }
   | { name: 'parent' }
   | { name: 'settings' }
+  | { name: 'usage' }
   | { name: 'editor'; card: Card | null; from: 'parent' | 'onboarding' }
 
 /** Parent mode locks itself again after a few quiet minutes. */
@@ -55,7 +57,7 @@ function Shell() {
   const store = useStore()
   const [view, setView] = useState<View>({ name: 'child' })
   const [showTip, setShowTip] = useState(false)
-  const inParent = view.name === 'parent' || view.name === 'settings' || view.name === 'editor'
+  const inParent = view.name === 'parent' || view.name === 'settings' || view.name === 'usage' || view.name === 'editor'
   const lock = useCallback(() => setView({ name: 'child' }), [])
   useIdleLock(inParent && store.settings.onboarded, lock)
 
@@ -112,12 +114,15 @@ function Shell() {
         <ParentHome
           onExit={exitToChild}
           onSettings={() => setView({ name: 'settings' })}
+          onUsage={() => setView({ name: 'usage' })}
           onAdd={() => setView({ name: 'editor', card: null, from: 'parent' })}
           onEdit={(card) => setView({ name: 'editor', card, from: 'parent' })}
         />
       ) : null}
 
       {view.name === 'settings' ? <SettingsScreen onBack={() => setView({ name: 'parent' })} /> : null}
+
+      {view.name === 'usage' ? <UsageScreen onBack={() => setView({ name: 'parent' })} /> : null}
 
       {view.name === 'editor' && boardId ? (
         <CardEditor

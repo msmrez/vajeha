@@ -1,5 +1,5 @@
 import { newId } from '../lib/id'
-import type { Card, Lang, LocalizedContent, Placeholder } from './types'
+import { sizeOf, type Card, type CardSize, type Lang, type LocalizedContent, type Placeholder } from './types'
 
 /** Edits held in memory until "Save" — cancelling never leaves orphaned photos or recordings. */
 export interface LangDraft {
@@ -16,6 +16,7 @@ export interface CardDraft {
   readonly newImage: Blob | null
   readonly placeholder: Placeholder | null
   readonly active: boolean
+  readonly size: CardSize
   readonly content: Readonly<Record<Lang, LangDraft>>
 }
 
@@ -34,6 +35,7 @@ export function draftFromCard(card: Card | null, boardId: string): CardDraft {
     newImage: null,
     placeholder: card?.placeholder ?? null,
     active: card?.active ?? true,
+    size: card ? sizeOf(card) : 1,
     content: { en: langDraft(card?.content.en), fa: langDraft(card?.content.fa) },
   }
 }
@@ -102,6 +104,7 @@ export function planSave(d: CardDraft, order: number, now: number): SavePlan {
     placeholder: imageId ? null : d.placeholder,
     content: { en: resolveLang('en'), fa: resolveLang('fa') },
     active: d.active,
+    size: d.size,
     createdAt: d.base?.createdAt ?? now,
     updatedAt: now,
   }

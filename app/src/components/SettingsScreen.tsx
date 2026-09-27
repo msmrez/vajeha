@@ -195,6 +195,16 @@ export function SettingsScreen({ onBack }: { onBack: () => void }) {
           onChange={(v) => void store.updateSettings({ repeatWait: Number(v) as RepeatWait })}
         />
         <p className="hint">{t('repeatWaitHint')}</p>
+        <label className="toggle-row">
+          <span>{t('usageLogSetting')}</span>
+          <input
+            type="checkbox"
+            className="switch"
+            checked={settings.usageLog}
+            onChange={(e) => void store.updateSettings({ usageLog: e.target.checked })}
+          />
+        </label>
+        <p className="hint">{t('usageLogHint')}</p>
       </section>
 
       <section className="set-group">

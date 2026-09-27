@@ -17,6 +17,11 @@
   min-height: 56px;
 }
 
+.parent-top-actions {
+  display: flex;
+  gap: 4px;
+}
+
 .parent-head {
   display: flex;
   align-items: flex-end;
@@ -58,6 +63,8 @@
   gap: var(--gap-manage);
   container-type: inline-size;
   align-items: start;
+  /* Same flow as the child's board, so the parent sees exactly the layout the child gets. */
+  grid-auto-flow: row dense;
 }
 
 .manage-tile {
@@ -466,3 +473,337 @@
   gap: 8px;
 }
 
+
+/* ---------- usage ---------- */
+
+.usage .parent-title {
+  margin: 8px 0 16px;
+}
+
+.usage-note,
+.usage-empty {
+  margin-top: 18px;
+  padding: 16px 18px;
+  border-radius: 20px;
+  background: var(--paper-2);
+  color: var(--ink-2);
+  font-weight: 700;
+}
+
+.usage-hero {
+  margin-top: 22px;
+  padding: 22px 22px 18px;
+  border-radius: var(--radius-panel);
+  background: var(--mat);
+  box-shadow: var(--shadow-card);
+}
+
+/* The one headline number: large, same sans as everything else, proportional figures. */
+.usage-hero-value {
+  font-size: clamp(52px, 13vw, 68px);
+  font-weight: 800;
+  line-height: 1;
+  color: var(--ink);
+}
+
+.usage-hero-value:lang(fa) {
+  line-height: 1.15;
+}
+
+.usage-hero-label {
+  margin-top: 4px;
+  color: var(--ink-2);
+  font-weight: 700;
+}
+
+.usage-kpis {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 12px;
+  margin: 18px 0 0;
+  padding-top: 16px;
+  border-top: 1px solid var(--line);
+}
+
+.usage-kpis dt {
+  color: var(--ink-2);
+  font-size: 14px;
+  font-weight: 700;
+}
+
+.usage-kpis dd {
+  margin: 2px 0 0;
+  font-size: 26px;
+  font-weight: 800;
+}
+
+.usage-section {
+  display: grid;
+  gap: 12px;
+  padding: 24px 0 4px;
+}
+
+.usage-section h2 {
+  font-size: 19px;
+  font-weight: 800;
+}
+
+/* Columns over time: thin bars from one baseline, rounded only at the data end. */
+.usage-chart {
+  margin: 0;
+  padding: 18px 14px 12px;
+  border-radius: 24px;
+  background: var(--mat);
+  box-shadow: var(--shadow-card);
+}
+
+.usage-cols {
+  display: grid;
+  grid-template-columns: repeat(var(--n), minmax(0, 1fr));
+  align-items: end;
+  border-bottom: 1px solid var(--paper-3);
+}
+
+.usage-col {
+  display: grid;
+  grid-template-rows: 150px auto;
+  justify-items: center;
+  min-width: 0;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: var(--ink-3);
+  cursor: pointer;
+}
+
+.usage-col-plot {
+  display: flex;
+  align-items: flex-end;
+  justify-content: center;
+  width: 100%;
+  height: 100%;
+  border-radius: 8px 8px 0 0;
+}
+
+.usage-col[aria-pressed='true'] .usage-col-plot {
+  background: var(--firouzeh-soft);
+}
+
+.usage-col-bar {
+  display: block;
+  width: min(24px, 62%);
+  min-height: 0;
+  border-radius: 4px 4px 0 0;
+  background: var(--firouzeh);
+  opacity: 0.55;
+  transition: opacity 120ms;
+}
+
+.usage-col[aria-pressed='true'] .usage-col-bar {
+  opacity: 1;
+}
+
+/* An empty day still gets a hairline stub, so "zero" reads as a value, not as missing data. */
+.usage-col-bar[data-zero] {
+  min-height: 2px;
+  background: var(--paper-3);
+  opacity: 1;
+}
+
+.usage-col-label {
+  min-height: 1.6em;
+  padding-top: 6px;
+  font-size: 12px;
+  font-weight: 700;
+  white-space: nowrap;
+  font-variant-numeric: tabular-nums;
+}
+
+.usage-readout {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: 12px;
+  margin-top: 12px;
+  color: var(--ink-2);
+  font-weight: 700;
+}
+
+.usage-readout strong {
+  color: var(--ink);
+  font-size: 18px;
+  font-weight: 800;
+  white-space: nowrap;
+}
+
+/* Horizontal meters: per card and per time of day. */
+.usage-meter {
+  display: block;
+  height: 10px;
+  border-radius: 999px;
+  background: var(--firouzeh-soft);
+  overflow: hidden;
+}
+
+.usage-meter > span {
+  display: block;
+  height: 100%;
+  min-width: 10px;
+  border-radius: 999px;
+  background: var(--firouzeh);
+}
+
+.usage-meter > span[data-zero] {
+  min-width: 0;
+}
+
+.usage-cards,
+.usage-parts,
+.usage-unused {
+  display: grid;
+  gap: 8px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.usage-card {
+  display: grid;
+  grid-template-columns: 52px minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 12px;
+  padding: 8px 14px 8px 8px;
+  padding-inline: 8px 14px;
+  border-radius: 20px;
+  background: var(--mat);
+  box-shadow: var(--shadow-card);
+}
+
+.usage-thumb {
+  display: grid;
+  place-items: center;
+  width: 52px;
+  height: 52px;
+  border-radius: 14px;
+  overflow: hidden;
+  background: var(--tone-blank);
+  font-size: 26px;
+  line-height: 1;
+}
+
+.usage-thumb img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.usage-thumb[data-tone='saffron'] { background: var(--tone-saffron); }
+.usage-thumb[data-tone='firouzeh'] { background: var(--tone-firouzeh); }
+.usage-thumb[data-tone='rose'] { background: var(--tone-rose); }
+.usage-thumb[data-tone='pistachio'] { background: var(--tone-pistachio); }
+.usage-thumb[data-tone='lavender'] { background: var(--tone-lavender); }
+.usage-thumb[data-tone='sky'] { background: var(--tone-sky); }
+
+.usage-card-main {
+  display: grid;
+  gap: 6px;
+  min-width: 0;
+}
+
+.usage-card-name {
+  display: flex;
+  align-items: baseline;
+  gap: 8px;
+  min-width: 0;
+  font-weight: 800;
+  font-size: 17px;
+}
+
+.usage-card-name > span {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.usage-card-name small {
+  flex: none;
+  color: var(--ink-3);
+  font-size: 13px;
+  font-weight: 700;
+}
+
+.usage-card-count {
+  color: var(--ink-2);
+  font-weight: 800;
+  white-space: nowrap;
+  font-variant-numeric: tabular-nums;
+}
+
+.usage-parts li {
+  display: grid;
+  grid-template-columns: 7.5em minmax(0, 1fr) 3em;
+  align-items: center;
+  gap: 12px;
+  font-weight: 700;
+}
+
+.usage-parts .usage-card-count {
+  text-align: end;
+}
+
+.usage-unused {
+  grid-template-columns: repeat(auto-fill, minmax(150px, 1fr));
+}
+
+.usage-unused li {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-width: 0;
+  padding: 6px;
+  padding-inline-end: 12px;
+  border-radius: 16px;
+  background: var(--paper-2);
+  font-weight: 700;
+  color: var(--ink-2);
+}
+
+.usage-unused .usage-thumb {
+  width: 40px;
+  height: 40px;
+  border-radius: 11px;
+  font-size: 20px;
+  opacity: 0.8;
+}
+
+.usage-unused li > span:last-child {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.usage-loading {
+  min-height: 40vh;
+}
+
+.usage-foot {
+  justify-items: start;
+  margin-top: 16px;
+}
+
+/* ---------- card sizes on the parent board ---------- */
+
+.parent-sizes {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 8px 12px;
+  margin-bottom: 14px;
+  padding: 10px 10px 10px 16px;
+  padding-inline: 16px 10px;
+  border-radius: 18px;
+  background: var(--paper-2);
+  color: var(--ink-2);
+  font-weight: 700;
+}

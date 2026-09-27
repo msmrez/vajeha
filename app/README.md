@@ -22,7 +22,7 @@ Microphone recording and the service worker need **HTTPS** (or localhost).
 
 | Path | What |
 |---|---|
-| `src/data/` | types, IndexedDB repository, pure draft/save planning, ordering, starter board, backup |
+| `src/data/` | types, IndexedDB repository, pure draft/save planning, ordering, starter board, backup, usage summary |
 | `src/audio/` | single-voice player (pre-decoded Web Audio, never overlaps), hold-to-record hook |
 | `src/i18n/` | side-by-side EN/FA strings, digits, direction |
 | `src/state/` | app store (React context) and photo URL cache |
@@ -35,6 +35,14 @@ Microphone recording and the service worker need **HTTPS** (or localhost).
 - A new tap stops the previous voice immediately (`voicePlayer.play` always calls `stop` first).
 - Parent mode: hold the corner dot 2 s, then a 4-digit PIN (hashed). Re-locks after 5 idle minutes. Adding a first card from the empty board also asks for the PIN.
 - Missing recordings are flagged only in parent mode; child mode never shows errors.
+- Card sizes: a parent can make a card Big (2×2 cells) or Biggest (3×3) in the card editor, never smaller than one cell
+  and never wider than the row. The grid flows `row dense`, so layout depends only on order + sizes and is identical on
+  every device and in both languages. "Reset card sizes" on the board screen asks for the PIN again.
+- Usage log (parent mode → chart icon): every tap that speaks is stored locally (`taps` store, IndexedDB v2) with
+  card, board, language and time. The screen shows totals, taps per day/month, each card and time of day. Ignored
+  taps (bounces, palms, a card still speaking) are never counted. Parents can switch counting off in Settings or clear
+  the history; deleting a card deletes its history; entries older than ~13 months are pruned; backups (format v2)
+  include the log. Nothing ever leaves the device.
 
 ## Hosting
 

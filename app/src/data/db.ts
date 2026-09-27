@@ -1,29 +1,37 @@
 import { openDB, type DBSchema, type IDBPDatabase } from 'idb'
-import type { Board, Card, MediaRecord, Settings } from './types'
+import type { Board, Card, MediaRecord, Settings, TapEvent } from './types'
 
 interface VajehaDB extends DBSchema {
   settings: { key: string; value: Settings }
   boards: { key: string; value: Board }
   cards: { key: string; value: Card; indexes: { byBoard: string } }
   media: { key: string; value: MediaRecord }
+  taps: { key: string; value: TapEvent; indexes: { byAt: number; byCard: string } }
 }
 
 export type Database = IDBPDatabase<VajehaDB>
 
 const DB_NAME = 'vajeha'
-const DB_VERSION = 1
+const DB_VERSION = 2
 
 let dbPromise: Promise<Database> | null = null
 
 export function getDb(): Promise<Database> {
   if (!dbPromise) {
     dbPromise = openDB<VajehaDB>(DB_NAME, DB_VERSION, {
-      upgrade(db) {
-        db.createObjectStore('settings')
-        db.createObjectStore('boards', { keyPath: 'id' })
-        const cards = db.createObjectStore('cards', { keyPath: 'id' })
-        cards.createIndex('byBoard', 'boardId')
-        db.createObjectStore('media', { keyPath: 'id' })
+      upgrade(db, oldVersion) {
+        if (oldVersion < 1) {
+          db.createObjectStore('settings')
+          db.createObjectStore('boards', { keyPath: 'id' })
+          const cards = db.createObjectStore('cards', { keyPath: 'id' })
+          cards.createIndex('byBoard', 'boardId')
+          db.createObjectStore('media', { keyPath: 'id' })
+        }
+        if (oldVersion < 2) {
+          const taps = db.createObjectStore('taps', { keyPath: 'id' })
+          taps.createIndex('byAt', 'at')
+          taps.createIndex('byCard', 'cardId')
+        }
       },
     })
   }

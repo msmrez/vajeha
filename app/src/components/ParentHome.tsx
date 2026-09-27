@@ -1,4 +1,4 @@
-import type { CSSProperties } from 'react'
+import { useState, type CSSProperties } from 'react'
 import {
   DndContext,
   KeyboardSensor,
@@ -11,7 +11,7 @@ import {
 } from '@dnd-kit/core'
 import { SortableContext, rectSortingStrategy, sortableKeyboardCoordinates, useSortable } from '@dnd-kit/sortable'
 import { CSS } from '@dnd-kit/utilities'
-import type { Card } from '../data/types'
+import { sizeOf, spanOf, type Card } from '../data/types'
 import { useI18n } from '../i18n/I18nProvider'
 import { useStore } from '../state/AppStore'
 import { CardFace } from './CardFace'
@@ -19,11 +19,14 @@ import { displayLabel, otherLang } from '../data/labels'
 import { Icon } from './Icon'
 import { InstallPrompt } from './InstallPrompt'
 import { useMediaUrl } from '../state/media'
+import { verifyPin } from '../lib/pin'
+import { PinPad } from './PinPad'
 
 interface ParentHomeProps {
   readonly onEdit: (card: Card) => void
   readonly onAdd: () => void
   readonly onSettings: () => void
+  readonly onUsage: () => void
   readonly onExit: () => void
 }
 
@@ -44,6 +47,7 @@ function AudioStatus({ card }: { card: Card }) {
 
 function ManageTile({ card, onEdit }: { card: Card; onEdit: (card: Card) => void }) {
   const { t, lang } = useI18n()
+  const { settings } = useStore()
   const { attributes, listeners, setNodeRef, transform, transition, isDragging } = useSortable({ id: card.id })
   const label = displayLabel(card.content, lang)
   const other = otherLang(lang)
@@ -52,6 +56,7 @@ function ManageTile({ card, onEdit }: { card: Card; onEdit: (card: Card) => void
     <div
       ref={setNodeRef}
       className="manage-tile"
+      data-span={spanOf(card, settings.columns)}
       data-dragging={isDragging || undefined}
       data-hidden={!card.active || undefined}
       style={{ transform: CSS.Translate.toString(transform), transition }}
@@ -86,11 +91,68 @@ function ChildAvatar() {
   return <img className="parent-avatar" src={url} alt="" />
 }
 
-export function ParentHome({ onEdit, onAdd, onSettings, onExit }: ParentHomeProps) {
+/** "Reset card sizes" asks for the PIN again, so a curious child can't undo the parent's layout. */
+function ResetSizes({ boardId, show }: { boardId: string; show: boolean }) {
+  const { t } = useI18n()
+  const { settings, resetCardSizes } = useStore()
+  const [asking, setAsking] = useState(false)
+  const [error, setError] = useState<string | null>(null)
+  const [done, setDone] = useState(false)
+
+  return (
+    <>
+      {show ? (
+        <div className="parent-sizes">
+          <span>{t('sizesBigNote')}</span>
+          <button type="button" className="btn btn-soft" onClick={() => setAsking(true)}>
+            <Icon name="resize" />
+            <span>{t('resetSizes')}</span>
+          </button>
+        </div>
+      ) : null}
+      {asking ? (
+        <div className="overlay" role="dialog" aria-modal="true">
+          <div className="panel pin-panel">
+            <PinPad
+              title={t('resetSizes')}
+              subtitle={t('resetSizesPin')}
+              error={error}
+              onCancel={() => {
+                setAsking(false)
+                setError(null)
+              }}
+              onComplete={async (pin) => {
+                const ok = await verifyPin(pin, settings.pinSalt, settings.pinHash)
+                if (!ok) {
+                  setError(t('pinWrong'))
+                  return false
+                }
+                await resetCardSizes(boardId)
+                setAsking(false)
+                setError(null)
+                setDone(true)
+                window.setTimeout(() => setDone(false), 2600)
+                return true
+              }}
+            />
+          </div>
+        </div>
+      ) : null}
+      {done ? (
+        <div className="toast" role="status">
+          {t('sizesReset')}
+        </div>
+      ) : null}
+    </>
+  )
+}
+
+export function ParentHome({ onEdit, onAdd, onSettings, onUsage, onExit }: ParentHomeProps) {
   const { t, lang } = useI18n()
   const store = useStore()
   const board = store.activeBoard
   const cards = store.cardsOf(board?.id ?? null)
+  const hasBigCards = cards.some((c) => sizeOf(c) > 1)
 
   const sensors = useSensors(
     useSensor(PointerSensor, { activationConstraint: { distance: 8 } }),
@@ -110,9 +172,14 @@ export function ParentHome({ onEdit, onAdd, onSettings, onExit }: ParentHomeProp
           <Icon name="back" />
           <span>{t('backToChild')}</span>
         </button>
-        <button type="button" className="icon-btn" onClick={onSettings} aria-label={t('settings')}>
-          <Icon name="gear" />
-        </button>
+        <div className="parent-top-actions">
+          <button type="button" className="icon-btn" onClick={onUsage} aria-label={t('usage')}>
+            <Icon name="chart" />
+          </button>
+          <button type="button" className="icon-btn" onClick={onSettings} aria-label={t('settings')}>
+            <Icon name="gear" />
+          </button>
+        </div>
       </header>
 
       <div className="parent-head">
@@ -148,6 +215,8 @@ export function ParentHome({ onEdit, onAdd, onSettings, onExit }: ParentHomeProp
       <InstallPrompt />
 
       <p className="hint parent-hint">{t('manageHint')}</p>
+
+      {board ? <ResetSizes key={board.id} boardId={board.id} show={hasBigCards} /> : null}
 
       <DndContext sensors={sensors} collisionDetection={closestCenter} onDragEnd={onDragEnd}>
         <SortableContext items={cards.map((c) => c.id)} strategy={rectSortingStrategy}>
