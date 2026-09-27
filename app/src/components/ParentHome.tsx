@@ -172,14 +172,9 @@ export function ParentHome({ onEdit, onAdd, onSettings, onUsage, onExit }: Paren
           <Icon name="back" />
           <span>{t('backToChild')}</span>
         </button>
-        <div className="parent-top-actions">
-          <button type="button" className="icon-btn" onClick={onUsage} aria-label={t('usage')}>
-            <Icon name="chart" />
-          </button>
-          <button type="button" className="icon-btn" onClick={onSettings} aria-label={t('settings')}>
-            <Icon name="gear" />
-          </button>
-        </div>
+        <button type="button" className="icon-btn" onClick={onSettings} aria-label={t('settings')}>
+          <Icon name="gear" />
+        </button>
       </header>
 
       <div className="parent-head">
@@ -213,6 +208,17 @@ export function ParentHome({ onEdit, onAdd, onSettings, onUsage, onExit }: Paren
       ) : null}
 
       <InstallPrompt />
+
+      <button type="button" className="report-link" onClick={onUsage}>
+        <span className="report-icon" aria-hidden="true">
+          <Icon name="chart" size={24} />
+        </span>
+        <span className="report-text">
+          <strong>{t('usage')}</strong>
+          <span>{t('usageLinkBody')}</span>
+        </span>
+        <Icon name="chevron" />
+      </button>
 
       <p className="hint parent-hint">{t('manageHint')}</p>
 

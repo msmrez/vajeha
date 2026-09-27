@@ -126,8 +126,8 @@ export function SettingsScreen({ onBack }: { onBack: () => void }) {
           label={t('language')}
           value={settings.language}
           options={[
-            { value: 'en', label: STRINGS.en.languageName, lang: 'en' },
             { value: 'fa', label: STRINGS.fa.languageName, lang: 'fa' },
+            { value: 'en', label: STRINGS.en.languageName, lang: 'en' },
           ]}
           onChange={(language) => void store.updateSettings({ language })}
         />

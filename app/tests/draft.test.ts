@@ -6,11 +6,16 @@ import type { Card } from '../src/data/types'
 const blob = (s: string) => new Blob([s], { type: 'audio/webm' })
 
 describe('card drafts', () => {
-  test('an empty draft cannot be saved; a label alone is enough', () => {
+  test('a card needs its word in the app language: Persian in Persian, English in English', () => {
     const empty = draftFromCard(null, 'b1')
-    expect(isDraftSavable(empty)).toBe(false)
-    const labelled = { ...empty, content: { ...empty.content, fa: { ...empty.content.fa, label: 'آب' } } }
-    expect(isDraftSavable(labelled)).toBe(true)
+    expect(isDraftSavable(empty, 'fa')).toBe(false)
+    const withPhoto = { ...empty, newImage: new Blob(['img'], { type: 'image/jpeg' }) }
+    expect(isDraftSavable(withPhoto, 'fa')).toBe(false)
+    const persian = { ...empty, content: { ...empty.content, fa: { ...empty.content.fa, label: 'آب' } } }
+    expect(isDraftSavable(persian, 'fa')).toBe(true)
+    expect(isDraftSavable(persian, 'en')).toBe(false)
+    const blank = { ...empty, content: { ...empty.content, en: { ...empty.content.en, label: '   ' } } }
+    expect(isDraftSavable(blank, 'en')).toBe(false)
   })
 
   test('one card holds both languages — never two copies', () => {

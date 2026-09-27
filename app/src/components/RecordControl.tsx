@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useSyncExternalStore } from 'react'
 import { voicePlayer } from '../audio/player'
 import { useRecorder, type Recording } from '../audio/useRecorder'
 import { getMedia } from '../data/repo'
@@ -16,9 +16,7 @@ interface RecordControlProps {
 }
 
 function usePlaying(key: string) {
-  const [playing, setPlaying] = useState(false)
-  useEffect(() => voicePlayer.subscribe((k) => setPlaying(k === key)), [key])
-  return playing
+  return useSyncExternalStore(voicePlayer.subscribe, () => voicePlayer.playingKey() === key, () => false)
 }
 
 export function RecordControl({ playKey, value, onRecorded, onRemove }: RecordControlProps) {

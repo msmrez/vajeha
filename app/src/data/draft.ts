@@ -44,8 +44,12 @@ export const hasPhoto = (d: CardDraft) => d.newImage !== null || d.imageId !== n
 export const hasAudio = (l: LangDraft) => l.newAudio !== null || l.audioId !== null
 export const hasLabel = (l: LangDraft) => l.label.trim().length > 0
 
-export function isDraftSavable(d: CardDraft): boolean {
-  return hasPhoto(d) || d.placeholder !== null || hasLabel(d.content.en) || hasLabel(d.content.fa)
+/**
+ * A card needs its word in the language the app is using: a Persian parent always gives the Persian
+ * word, an English parent the English one. The other language, photo and voices can come later.
+ */
+export function isDraftSavable(d: CardDraft, lang: Lang): boolean {
+  return hasLabel(d.content[lang])
 }
 
 export function isDraftDirty(d: CardDraft): boolean {

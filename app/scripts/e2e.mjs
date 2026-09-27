@@ -28,11 +28,28 @@ async function run(name, viewport, isMobile) {
   const shot = (s) => page.screenshot({ path: `${OUT}/${ENGINE}-${name}-${s}.png` })
 
   await page.goto(BASE)
+  // Persian is the first language; this walk-through runs in English.
+  await page.getByRole('button', { name: 'شروع کنیم' }).waitFor()
+  await shot('00-welcome-fa')
+  await page.getByRole('radio', { name: 'English' }).click()
   await page.getByRole('button', { name: 'Get started' }).waitFor()
   await shot('01-welcome')
   await page.getByRole('button', { name: 'Get started' }).click()
   await page.getByLabel(/child’s name/).fill('Sara')
   await shot('02-things')
+  await page.getByRole('button', { name: 'Continue' }).click()
+  // Parent corner introduction: practise the 2-second hold.
+  await page.getByText('Your way into parent mode').waitFor()
+  {
+    const b = await page.locator('.corner-demo .parent-corner').boundingBox()
+    await page.mouse.move(b.x + b.width / 2, b.y + b.height / 2)
+    await page.mouse.down()
+    await page.waitForTimeout(1000)
+    await shot('02b-corner-holding')
+    await page.waitForTimeout(1300)
+    await page.mouse.up()
+    await page.getByText(/Well done/).waitFor()
+  }
   await page.getByRole('button', { name: 'Continue' }).click()
   for (const d of '1234') await page.getByRole('button', { name: d, exact: true }).click()
   await page.getByText('Enter it once more').waitFor()

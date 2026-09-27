@@ -78,7 +78,10 @@ const versionShown = async () => {
 }
 
 await page.goto(BASE)
+await page.getByRole('radio', { name: 'English' }).click()
 await page.getByRole('button', { name: 'Get started' }).click()
+await page.getByRole('button', { name: 'Continue' }).click()
+await page.getByText('Your way into parent mode').waitFor()
 await page.getByRole('button', { name: 'Continue' }).click()
 await pin()
 await pin()

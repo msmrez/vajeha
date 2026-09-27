@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState, type CSSProperties } from 'react'
+import { useEffect, useRef, useState, useSyncExternalStore, type CSSProperties } from 'react'
 import { voicePlayer } from '../audio/player'
 import { createTapGuard, type TapGuard } from '../audio/tapGuard'
 import { getMedia } from '../data/repo'
@@ -32,9 +32,7 @@ function usePreloadedVoices(cards: readonly Card[], lang: 'en' | 'fa') {
 }
 
 function usePlayingKey(): string | null {
-  const [key, setKey] = useState<string | null>(null)
-  useEffect(() => voicePlayer.subscribe(setKey), [])
-  return key
+  return useSyncExternalStore(voicePlayer.subscribe, voicePlayer.playingKey, () => null)
 }
 
 /** One guard per board screen, fed by the voice player and by every finger on the screen. */
@@ -42,6 +40,8 @@ function useTapGuard(): TapGuard {
   const [guard] = useState(createTapGuard)
   useEffect(() => {
     const off = voicePlayer.subscribe(guard.playingChanged)
+    // A tap can land before this effect runs; catch up with a voice that already started.
+    guard.playingChanged(voicePlayer.playingKey())
     // Fingers can lift anywhere (even off the board), so listen on the whole window.
     const up = (e: PointerEvent) => guard.fingerUp(e.pointerId)
     window.addEventListener('pointerup', up)

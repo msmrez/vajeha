@@ -84,6 +84,7 @@ export function CardEditor({ card, boardId, title, onClose, onSaved, closeLabel 
   const [error, setError] = useState<string | null>(null)
   const [confirmDelete, setConfirmDelete] = useState(false)
   const [askSave, setAskSave] = useState(false)
+  const [missingLabel, setMissingLabel] = useState(false)
   const cameraInput = useRef<HTMLInputElement>(null)
   const libraryInput = useRef<HTMLInputElement>(null)
 
@@ -101,8 +102,10 @@ export function CardEditor({ card, boardId, title, onClose, onSaved, closeLabel 
   }
 
   const save = async () => {
-    if (!isDraftSavable(draft)) {
-      setError(t('needSomething'))
+    if (!isDraftSavable(draft, lang)) {
+      setError(t('needLabel'))
+      setMissingLabel(true)
+      document.querySelector<HTMLInputElement>(`.lang-panel[data-lang="${lang}"] input`)?.focus()
       return
     }
     setSaving(true)
@@ -121,7 +124,7 @@ export function CardEditor({ card, boardId, title, onClose, onSaved, closeLabel 
 
   const close = () => {
     voicePlayer.stop()
-    if (isDraftDirty(draft) && isDraftSavable(draft)) {
+    if (isDraftDirty(draft) && isDraftSavable(draft, lang)) {
       setAskSave(true)
       return
     }
@@ -203,15 +206,25 @@ export function CardEditor({ card, boardId, title, onClose, onSaved, closeLabel 
                 {STRINGS[l].languageName}
               </h2>
               <label className="field-label">
-                <span>{t('label')}</span>
+                <span>
+                  {t('label')} {l === lang ? <em className="required">{t('required')}</em> : <em className="optional">{t('onbChildNameHint')}</em>}
+                </span>
                 <input
                   className="field"
                   lang={l}
                   dir={l === 'fa' ? 'rtl' : 'ltr'}
                   value={draft.content[l].label}
                   maxLength={40}
+                  required={l === lang}
+                  aria-invalid={(l === lang && missingLabel && !draft.content[l].label.trim()) || undefined}
                   placeholder={l === 'fa' ? t('labelPlaceholderFa') : t('labelPlaceholderEn')}
-                  onChange={(e) => setLang(l, { label: e.target.value })}
+                  onChange={(e) => {
+                    setLang(l, { label: e.target.value })
+                    if (l === lang && e.target.value.trim()) {
+                      setMissingLabel(false)
+                      setError(null)
+                    }
+                  }}
                   autoComplete="off"
                   enterKeyHint="done"
                 />

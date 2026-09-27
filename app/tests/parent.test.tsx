@@ -1,7 +1,7 @@
 import { act, cleanup, fireEvent, screen, waitFor, within } from '@testing-library/react'
 import { afterEach, beforeEach, describe, expect, test } from 'vitest'
 import * as repo from '../src/data/repo'
-import { openParent, renderApp, seedFamily, typePin } from './helpers'
+import { holdCorner, openParent, renderApp, seedFamily, typePin } from './helpers'
 
 beforeEach(() => {
   Element.prototype.setPointerCapture = () => {}
@@ -49,13 +49,39 @@ describe('card editor', () => {
     await screen.findByText('Keep holding while you speak.')
   }, 30000)
 
-  test('saving with nothing filled in explains what is needed', async () => {
+  test('in English, a card cannot be saved without its English word', async () => {
     await seedFamily({ cards: () => [] })
     await renderApp()
     await openParent()
     fireEvent.click(screen.getAllByRole('button', { name: 'Add card' })[0])
-    fireEvent.click(await screen.findByRole('button', { name: 'Save card' }))
-    await screen.findByText('Add a photo or a label first.')
+    await screen.findByRole('heading', { name: 'New card' })
+    fireEvent.change(document.querySelector('input[lang="fa"]')!, { target: { value: 'آب' } })
+    fireEvent.click(screen.getByRole('button', { name: 'Save card' }))
+    await screen.findByText('Write the English word for this card first.')
+    const en = document.querySelector<HTMLInputElement>('input[lang="en"]')!
+    expect(en.getAttribute('aria-invalid')).toBe('true')
+    expect(document.activeElement).toBe(en)
+    expect(await repo.listCards()).toHaveLength(0)
+    fireEvent.change(en, { target: { value: 'Water' } })
+    expect(screen.queryByText('Write the English word for this card first.')).toBeNull()
+    fireEvent.click(screen.getByRole('button', { name: 'Save card' }))
+    await screen.findByText(/Tap a card to edit it/)
+    expect(await repo.listCards()).toHaveLength(1)
+  }, 30000)
+
+  test('in Persian, a card cannot be saved without its Persian word', async () => {
+    await seedFamily({ settings: { language: 'fa' }, cards: () => [] })
+    await renderApp()
+    await screen.findByRole('button', { name: /بخش والدین/ })
+    await holdCorner()
+    await typePin('۱۲۳۴')
+    await screen.findByText(/برای ویرایش روی کارت بزنید/)
+    fireEvent.click(screen.getAllByRole('button', { name: 'افزودن کارت' })[0])
+    await screen.findByRole('heading', { name: 'کارت تازه' })
+    fireEvent.change(document.querySelector('input[lang="en"]')!, { target: { value: 'Water' } })
+    fireEvent.click(screen.getByRole('button', { name: 'ذخیرهٔ کارت' }))
+    await screen.findByText('اول نوشتهٔ فارسی این کارت را بنویسید.')
+    expect(await repo.listCards()).toHaveLength(0)
   }, 30000)
 
   test('leaving with changes asks: discard keeps the card unchanged, save stores it', async () => {

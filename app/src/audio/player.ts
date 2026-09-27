@@ -20,10 +20,16 @@ class VoicePlayer {
   private current: Playing | null = null
   private readonly listeners = new Set<Listener>()
 
-  subscribe(listener: Listener): () => void {
+  // Arrow properties: passed straight to useSyncExternalStore.
+  subscribe = (listener: Listener): (() => void) => {
     this.listeners.add(listener)
-    return () => this.listeners.delete(listener)
+    return () => {
+      this.listeners.delete(listener)
+    }
   }
+
+  /** Who is speaking right now, so a newly mounted screen never misses a voice that already started. */
+  playingKey = (): string | null => this.current?.key ?? null
 
   private emit(key: string | null) {
     this.listeners.forEach((l) => l(key))

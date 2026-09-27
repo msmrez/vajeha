@@ -1,13 +1,17 @@
 import { useEffect, useRef, useState } from 'react'
 import { useI18n } from '../i18n/I18nProvider'
+import { haloPosition } from '../lib/halo'
 
 const HOLD_MS = 2000
-const RING = 2 * Math.PI * 17
+/** The progress ring is drawn well outside the fingertip (radius 64px) so the parent can watch it fill. */
+const HALO_R = 64
+const RING = 2 * Math.PI * HALO_R
 
 /** A quiet dot in the corner. Only a deliberate 2-second hold opens the parent PIN. */
 export function ParentCorner({ onUnlockRequest }: { onUnlockRequest: () => void }) {
   const { t } = useI18n()
   const [progress, setProgress] = useState(0)
+  const [halo, setHalo] = useState<{ left: number; top: number } | null>(null)
   const frame = useRef<number | null>(null)
   const startedAt = useRef(0)
 
@@ -45,6 +49,7 @@ export function ParentCorner({ onUnlockRequest }: { onUnlockRequest: () => void 
       data-holding={progress > 0 || undefined}
       onPointerDown={(e) => {
         e.currentTarget.setPointerCapture(e.pointerId)
+        setHalo(haloPosition(e.currentTarget.getBoundingClientRect(), { width: window.innerWidth, height: window.innerHeight }))
         begin()
       }}
       onPointerUp={cancel}
@@ -55,18 +60,22 @@ export function ParentCorner({ onUnlockRequest }: { onUnlockRequest: () => void 
       onKeyUp={cancel}
       onContextMenu={(e) => e.preventDefault()}
     >
-      <svg viewBox="0 0 40 40" aria-hidden="true">
-        <circle className="pc-track" cx="20" cy="20" r="17" />
-        <circle
-          className="pc-fill"
-          cx="20"
-          cy="20"
-          r="17"
-          strokeDasharray={RING}
-          strokeDashoffset={RING * (1 - progress)}
-        />
-        <circle className="pc-dot" cx="20" cy="20" r="5" />
+      <svg className="pc-mark" viewBox="0 0 40 40" aria-hidden="true">
+        <circle className="pc-dot" cx="20" cy="20" r="8" />
       </svg>
+      {progress > 0 ? (
+        <svg className="pc-halo" viewBox="0 0 150 150" aria-hidden="true" style={halo ?? undefined}>
+          <circle className="pc-track" cx="75" cy="75" r={HALO_R} />
+          <circle
+            className="pc-fill"
+            cx="75"
+            cy="75"
+            r={HALO_R}
+            strokeDasharray={RING}
+            strokeDashoffset={RING * (1 - progress)}
+          />
+        </svg>
+      ) : null}
     </button>
   )
 }

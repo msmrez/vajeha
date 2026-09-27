@@ -4,6 +4,8 @@ const PATHS = {
   plus: 'M12 5v14M5 12h14',
   minus: 'M5 12h14',
   chart: 'M5 20V11M12 20V5M19 20v-6M3 20h18',
+  chevron: 'M9 5l7 7-7 7',
+  lock: 'M6 11h12v9H6zM8.5 11V8a3.5 3.5 0 017 0v3',
   resize: 'M4 9V4h5M20 15v5h-5M4 4l6 6M20 20l-6-6',
   close: 'M6 6l12 12M18 6L6 18',
   gear: 'M12 15a3 3 0 100-6 3 3 0 000 6zm7.4-3a7.4 7.4 0 00-.1-1.2l2-1.6-2-3.4-2.4 1a7.5 7.5 0 00-2-1.2L14.5 3h-5l-.4 2.6a7.5 7.5 0 00-2 1.2l-2.4-1-2 3.4 2 1.6a7.4 7.4 0 000 2.4l-2 1.6 2 3.4 2.4-1a7.5 7.5 0 002 1.2l.4 2.6h5l.4-2.6a7.5 7.5 0 002-1.2l2.4 1 2-3.4-2-1.6c.1-.4.1-.8.1-1.2z',
@@ -26,7 +28,7 @@ const PATHS = {
 
 export type IconName = keyof typeof PATHS
 
-const FLIPPED: ReadonlySet<IconName> = new Set(['back', 'arrowStart', 'arrowEnd', 'redo'])
+const FLIPPED: ReadonlySet<IconName> = new Set(['back', 'arrowStart', 'arrowEnd', 'redo', 'chevron'])
 
 export function Icon({ name, size = 22, filled = false }: { name: IconName; size?: number; filled?: boolean }) {
   return (

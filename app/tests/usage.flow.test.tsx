@@ -50,7 +50,7 @@ describe('usage log', () => {
     }
     await renderApp()
     await openParent()
-    fireEvent.click(screen.getByRole('button', { name: 'Usage' }))
+    fireEvent.click(screen.getByRole('button', { name: /Usage report/ }))
     await screen.findByRole('heading', { name: 'How the board is used' })
     const hero = await screen.findByRole('region', { name: 'taps in the last 7 days' })
     expect(within(hero).getByText('4')).toBeTruthy()
@@ -79,7 +79,7 @@ describe('usage log', () => {
     const { holdCorner } = await import('./helpers')
     await holdCorner()
     await typePin('۱۲۳۴')
-    fireEvent.click(await screen.findByRole('button', { name: 'میزان استفاده' }))
+    fireEvent.click(await screen.findByRole('button', { name: /گزارش استفاده/ }))
     await screen.findByRole('heading', { name: 'تابلو چطور استفاده می‌شود' })
     await waitFor(() => expect(document.querySelector('.usage-hero-value')?.textContent).toBe('۱'))
     expect(textOf(document.querySelector('.usage-cards li')!)).toContain('۱ لمس')
