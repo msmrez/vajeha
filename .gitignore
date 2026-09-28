@@ -1,2 +1,7 @@
 .env
 
+# Local Android release signing credentials; never commit these.
+/android-build/signing.properties
+/android-build/*.jks
+/android-build/*.keystore
+/android-build/*.p12
