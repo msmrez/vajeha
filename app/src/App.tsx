@@ -10,6 +10,7 @@ import { Onboarding } from './components/Onboarding'
 import { ParentGate } from './components/ParentGate'
 import { ParentHome } from './components/ParentHome'
 import { SettingsScreen } from './components/SettingsScreen'
+import { StarterVoices } from './components/StarterVoices'
 import { UsageScreen } from './components/UsageScreen'
 
 type View =
@@ -69,7 +70,7 @@ function Shell() {
 
   const boardId = store.activeBoard?.id ?? null
 
-  // Onboarding: welcome → start → PIN → first card → board.
+  // Onboarding: welcome → start → PIN → voices for the example words (or the first card) → board.
   if (!store.settings.onboarded) {
     // A board already exists if the app was closed right after the PIN step.
     if ((view.name === 'editor' || store.boards.length > 0) && boardId) {
@@ -78,6 +79,8 @@ function Shell() {
         setShowTip(true)
         setView({ name: 'child' })
       }
+      // Started with examples: record them, so the child's first taps are heard.
+      if (store.cardsOf(boardId).length > 0) return <StarterVoices boardId={boardId} onDone={finish} />
       return (
         <CardEditor
           card={null}

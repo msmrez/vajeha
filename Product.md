@@ -51,7 +51,7 @@ The most important object in the application is a Communication Card.
 A card contains:
 
 * Image
-* Optional short label
+* Short label (the word). A new card needs the word in the language the app is using; the other language's word is optional. A card that already has a word in the other language can always be saved.
 * English recording
 * Persian recording
 * Position/order
@@ -333,6 +333,10 @@ Parents can manually reorder cards in Parent Mode.
 
 Changing English ↔ Persian must NEVER change card positions.
 
+Hiding a card ("Show on the board" off) leaves an empty space of the same size where it was, so the cards around it never move. Only deleting a card or reordering closes the gap.
+
+Card size (parent choice in the card editor): Normal (1×1), Big (2×2) or Biggest (3×3), never wider than the row. A bigger card is easier to find and tap. Smaller cards fill the gaps beside a big card, in the parent's order, so the layout depends only on the order and sizes and is the same on every device. "Reset card sizes" in Parent Mode asks for the PIN again, so a child can't undo the parent's layout.
+
 ---
 
 # 10. ADDING A COMMUNICATION CARD
@@ -419,6 +423,10 @@ After recording:
 Use a clear recording indicator.
 
 Show recording duration.
+
+The hint beside the record button suggests short recordings, one or two words the child could copy ("Water", "Water please" / «آب»، «آب بده»), rather than full sentences.
+
+Closing the editor with unsaved changes always asks first (Save / Discard / Keep editing), even when the word is still missing; Save then points to the empty word.
 
 Allow the parent to replay the recording before saving.
 
@@ -658,9 +666,13 @@ More / بیشتر
 Outside / بیرون
 Play / بازی
 
+(The app uses the everyday forms آره for Yes and بسه for Stop.)
+
 These should be examples/templates.
 
 Parents should be able to replace them with the child's actual photographs and recordings.
+
+The examples start without voices, so right after setup the parent records them one word at a time (see Onboarding). Words skipped there show "No voice yet" in Parent Mode.
 
 Do not assume the starter vocabulary is appropriate for every child.
 
@@ -730,6 +742,10 @@ Do not ask for medical diagnosis information.
 
 This is a communication support tool, not a medical record.
 
+Backup (Settings): the parent can save a backup file of all cards, photos and recordings and restore it on another device. The screen says that the file holds the child's photos and the family's recordings and should be kept private.
+
+The site is served over HTTPS only (with HSTS), with a strict Content Security Policy and no third-party requests.
+
 ---
 
 # 22. CHILD PROFILE
@@ -775,6 +791,8 @@ Persian:
 Screen 3:
 
 Create the first card.
+
+When the parent chose to start with the example words, this step is instead "Now give each word your voice": one example card at a time, with a hold-to-record button, "Next word" (or "Skip this word") and "Finish later". It ends with one tip: tap the cards yourself while you talk with your child (that is how children learn to use them). Reopening the app during this step resumes with the words that still have no voice.
 
 Screen 4:
 
@@ -953,10 +971,12 @@ Use:
 
 * very large touch targets
 * generous spacing
-* high contrast
+* high contrast (text at least 4.5:1 against its background)
 * predictable positions
 * immediate audio feedback
 * no tiny essential controls
+* dialogs (PIN, confirmations) keep keyboard and switch focus inside until they close, and return it afterwards
+* every card has a spoken name for screen readers, even without a word ("Card 3")
 
 Do not make essential communication dependent on swiping or complicated gestures.
 
@@ -1021,7 +1041,7 @@ Do NOT implement:
 * AI-generated phrases
 * automatic image recognition
 * word prediction
-* analytics dashboards
+* analytics dashboards (the simple, on-device Usage report in Parent Mode is the one exception; see below)
 * therapy tracking
 * achievements
 * streaks
@@ -1037,6 +1057,17 @@ Do NOT implement:
 * advanced AAC vocabulary systems
 
 The product should remain focused.
+
+## Usage report (Parent Mode only)
+
+A small, private report so parents can see which cards the child uses and when. Reached from a "Usage report" row on the Parent Mode home screen.
+
+* Counting ("Count taps" in Settings) is on by default and can be turned off; the report says so when it is off.
+* A tap is counted only when a card actually speaks. Taps on a card with no voice in the current language, taps ignored by the tap guard, and taps overtaken by a newer tap are not counted.
+* Shows totals for 7 days, 30 days or all time, taps per day (or month), time of day, and each card (including cards not tapped in the period).
+* It cannot tell the child's taps from a parent modelling on the board; the report is a rough guide, not a record.
+* Everything stays on the device and is never sent anywhere. "Clear usage history" removes it; deleting a card removes its history.
+* Never shown in Child Mode. No scores, streaks or goals.
 
 ---
 

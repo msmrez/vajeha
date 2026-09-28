@@ -90,6 +90,12 @@
   -webkit-touch-callout: none;
 }
 
+/* A hidden card's place on the child's board: same size, nothing to see or tap. */
+.card-slot {
+  visibility: hidden;
+  pointer-events: none;
+}
+
 .card:active {
   transform: scale(0.955) translateY(2px);
   box-shadow: var(--shadow-press);

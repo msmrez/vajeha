@@ -61,10 +61,12 @@ interface ChildBoardProps {
 }
 
 export function ChildBoard({ onOpenParent, onAddFirstCard }: ChildBoardProps) {
-  const { t, lang } = useI18n()
+  const { t, lang, num } = useI18n()
   const store = useStore()
   const { settings, boards, activeBoard } = store
-  const cards = store.cardsOf(activeBoard?.id ?? null).filter((c) => c.active)
+  // Hidden cards keep their place as an empty slot, so hiding one never moves the others.
+  const slots = store.cardsOf(activeBoard?.id ?? null)
+  const cards = slots.filter((c) => c.active)
   const playing = usePlayingKey()
   const guard = useTapGuard()
   usePreloadedVoices(cards, lang)
@@ -80,20 +82,21 @@ export function ChildBoard({ onOpenParent, onAddFirstCard }: ChildBoardProps) {
     if (!guard.accept(card.id, settings.repeatWait * 1000)) return
     const tap = ++tapSeq.current
     const audioId = card.content[lang].audioId
-    try {
-      if (!audioId) {
-        voicePlayer.stop()
-        return
-      }
-      if (voicePlayer.isReady(audioId)) {
-        voicePlayer.play(card.id, audioId)
-        return
-      }
-      // Not preloaded yet (e.g. recorded moments ago): read it from the device and play.
-      const record = await getMedia(audioId)
-      if (record && tap === tapSeq.current) voicePlayer.play(card.id, audioId, record.blob)
-    } finally {
-      // Counted once the voice has started, so the usage log never delays it.
+    if (!audioId) {
+      voicePlayer.stop()
+      return
+    }
+    // Counted only once the voice has started (a card without a voice, or a tap overtaken by a
+    // newer one, is not counted), and after it starts, so the usage log never delays it.
+    if (voicePlayer.isReady(audioId)) {
+      voicePlayer.play(card.id, audioId)
+      store.logTap(card, lang)
+      return
+    }
+    // Not preloaded yet (e.g. recorded moments ago): read it from the device and play.
+    const record = await getMedia(audioId)
+    if (record && tap === tapSeq.current) {
+      voicePlayer.play(card.id, audioId, record.blob)
       store.logTap(card, lang)
     }
   }
@@ -141,8 +144,23 @@ export function ChildBoard({ onOpenParent, onAddFirstCard }: ChildBoardProps) {
           aria-label={activeBoard?.name[lang]}
           onPointerDown={(e) => guard.fingerDown(e.pointerId)}
         >
-          {cards.map((card) => {
+          {slots.map((card, index) => {
             const label = displayLabel(card.content, lang)
+            if (!card.active) {
+              // Drawn but invisible, so the slot is exactly the size the card would be.
+              return (
+                <div key={card.id} className="card card-slot" data-span={spanOf(card, settings.columns)} aria-hidden="true">
+                  <CardFace
+                    imageId={card.imageId}
+                    placeholder={card.placeholder}
+                    label={label.text}
+                    labelLang={label.lang}
+                    isFallback={label.isFallback}
+                    showLabel={settings.showLabels}
+                  />
+                </div>
+              )
+            }
             return (
             <button
               key={card.id}
@@ -150,7 +168,7 @@ export function ChildBoard({ onOpenParent, onAddFirstCard }: ChildBoardProps) {
               className="card"
               data-span={spanOf(card, settings.columns)}
               data-playing={playing === card.id || undefined}
-              aria-label={label.text || undefined}
+              aria-label={label.text || t('cardNumber', { n: num(index + 1) })}
               onClick={() => void handleTap(card)}
               onContextMenu={(e) => e.preventDefault()}
             >

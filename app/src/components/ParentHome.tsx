@@ -18,6 +18,7 @@ import { CardFace } from './CardFace'
 import { displayLabel, otherLang } from '../data/labels'
 import { Icon } from './Icon'
 import { InstallPrompt } from './InstallPrompt'
+import { PinDialog } from './PinDialog'
 import { useMediaUrl } from '../state/media'
 import { verifyPin } from '../lib/pin'
 import { PinPad } from './PinPad'
@@ -111,8 +112,7 @@ function ResetSizes({ boardId, show }: { boardId: string; show: boolean }) {
         </div>
       ) : null}
       {asking ? (
-        <div className="overlay" role="dialog" aria-modal="true">
-          <div className="panel pin-panel">
+        <PinDialog label={t('resetSizes')}>
             <PinPad
               title={t('resetSizes')}
               subtitle={t('resetSizesPin')}
@@ -135,8 +135,7 @@ function ResetSizes({ boardId, show }: { boardId: string; show: boolean }) {
                 return true
               }}
             />
-          </div>
-        </div>
+        </PinDialog>
       ) : null}
       {done ? (
         <div className="toast" role="status">

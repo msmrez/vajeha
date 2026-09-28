@@ -9,6 +9,7 @@ import { useMediaUrl } from '../state/media'
 import { ConfirmDialog } from './ConfirmDialog'
 import { Icon } from './Icon'
 import { PhotoCropper } from './PhotoCropper'
+import { PinDialog } from './PinDialog'
 import { PinPad } from './PinPad'
 import { Segmented } from './Segmented'
 
@@ -231,6 +232,7 @@ export function SettingsScreen({ onBack }: { onBack: () => void }) {
       <section className="set-group">
         <h2>{t('backup')}</h2>
         <p className="hint">{t('backupHint')}</p>
+        <p className="hint">{t('backupPrivate')}</p>
         <div className="row-wrap">
           <button type="button" className="btn btn-soft" onClick={() => void doExport()}>
             {t('exportBackup')}
@@ -285,20 +287,18 @@ export function SettingsScreen({ onBack }: { onBack: () => void }) {
       ) : null}
 
       {changingPin ? (
-        <div className="overlay" role="dialog" aria-modal="true">
-          <div className="panel pin-panel">
-            <PinPad
-              title={t('newPin')}
-              onCancel={() => setChangingPin(false)}
-              onComplete={async (pin) => {
-                await store.setPin(pin)
-                setChangingPin(false)
-                flash(t('pinChanged'))
-                return true
-              }}
-            />
-          </div>
-        </div>
+        <PinDialog label={t('changePin')}>
+          <PinPad
+            title={t('newPin')}
+            onCancel={() => setChangingPin(false)}
+            onComplete={async (pin) => {
+              await store.setPin(pin)
+              setChangingPin(false)
+              flash(t('pinChanged'))
+              return true
+            }}
+          />
+        </PinDialog>
       ) : null}
     </div>
   )

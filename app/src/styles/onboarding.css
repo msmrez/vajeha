@@ -1,5 +1,18 @@
 /* ---------- onboarding ---------- */
 
+/* Setup, example words: one card at a time, recorded in the parent's voice. */
+.voices-card {
+  --cols: 2;
+  width: min(36vw, 170px);
+  margin: 12px auto;
+  pointer-events: none;
+}
+
+.voices-actions {
+  display: grid;
+  gap: 8px;
+}
+
 .onb {
   min-height: 100%;
   max-width: calc(var(--column) + 2 * var(--gutter));

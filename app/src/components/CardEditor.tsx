@@ -124,7 +124,9 @@ export function CardEditor({ card, boardId, title, onClose, onSaved, closeLabel 
 
   const close = () => {
     voicePlayer.stop()
-    if (isDraftDirty(draft) && isDraftSavable(draft, lang)) {
+    // Ask even when the word is still missing: "Save" then points to the empty word instead of
+    // letting a photo or recording vanish without a word.
+    if (isDraftDirty(draft)) {
       setAskSave(true)
       return
     }
@@ -137,8 +139,9 @@ export function CardEditor({ card, boardId, title, onClose, onSaved, closeLabel 
     const key = `${editorKey}:preview:${l}`
     if (c.newAudio) return voicePlayer.play(key, `draft:${editorKey}:${l}`, c.newAudio.blob)
     if (!c.audioId) return
+    const ticket = voicePlayer.request()
     const record = await getMedia(c.audioId)
-    if (record) voicePlayer.play(key, c.audioId, record.blob)
+    if (record && voicePlayer.isLatest(ticket)) voicePlayer.play(key, c.audioId, record.blob)
   }
 
   const previewLabel = displayLabel(draft.content, lang)

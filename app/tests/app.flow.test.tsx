@@ -12,7 +12,7 @@ beforeEach(() => {
 afterEach(cleanup)
 
 describe('onboarding', () => {
-  test('Persian first: welcome → starter board → parent corner → PIN twice → first card (skipped) → board', async () => {
+  test('Persian first: welcome → starter board → parent corner → PIN twice → voices (later) → board', async () => {
     await freshDb()
     await renderApp()
     fireEvent.click(await screen.findByRole('button', { name: 'شروع کنیم' }))
@@ -24,14 +24,36 @@ describe('onboarding', () => {
     await typePin('۱۲۳۴')
     await screen.findByText('یک بار دیگر وارد کنید')
     await typePin('۱۲۳۴')
-    await screen.findByText('اولین کارت را بسازید')
-    fireEvent.click(screen.getByRole('button', { name: 'فعلاً نه، بعداً می‌سازم' }))
+    await screen.findByText('حالا به هر کلمه صدای خودتان را بدهید')
+    const step = () => (document.querySelector('.onb-step')?.textContent ?? '').replace(/[⁨⁩]/g, '')
+    expect(step()).toBe('کلمهٔ ۱ از ۱۲')
+    fireEvent.click(screen.getByRole('button', { name: 'از این کلمه بگذر' }))
+    await waitFor(() => expect(step()).toBe('کلمهٔ ۲ از ۱۲'))
+    fireEvent.click(screen.getByRole('button', { name: 'بقیه را بعداً ضبط می‌کنم' }))
+    await screen.findByText('تابلو آماده است')
+    screen.getByText(/خودتان هم کارت‌ها را بزنید/)
+    fireEvent.click(screen.getByRole('button', { name: 'رفتن به تابلو' }))
     await screen.findByText(/دایرهٔ کوچک گوشهٔ صفحه/)
     expect(document.querySelectorAll('.child-grid .card')).toHaveLength(12)
     const settings = await repo.loadSettings()
     expect(settings.onboarded).toBe(true)
     expect(settings.language).toBe('fa')
     expect(settings.childName).toBe('سارا')
+  })
+
+  test('starting with an empty board goes to the first card instead of the voices step', async () => {
+    await freshDb()
+    await renderApp()
+    fireEvent.click(await screen.findByRole('radio', { name: 'English' }))
+    fireEvent.click(await screen.findByRole('button', { name: 'Get started' }))
+    fireEvent.click(screen.getByRole('radio', { name: /Start with an empty board/ }))
+    fireEvent.click(screen.getByRole('button', { name: 'Continue' }))
+    fireEvent.click(await screen.findByRole('button', { name: 'Continue' }))
+    await typePin()
+    await screen.findByText('Enter it once more')
+    await typePin()
+    await screen.findByText('Create the first card')
+    expect(screen.queryByText('Now give each word your voice')).toBeNull()
   })
 
   test('the parent practises the 2-second hold before choosing a PIN', async () => {
@@ -125,6 +147,35 @@ describe('child board', () => {
     const label = card.querySelector('.card-label')!
     expect(label.getAttribute('lang')).toBe('en')
     expect(label.hasAttribute('data-fallback')).toBe(true)
+  })
+
+  test('a hidden card keeps its place as an empty slot, so the cards after it never move', async () => {
+    await seedFamily({
+      cards: (boardId) => [
+        { id: 'a', boardId, order: 0, imageId: null, placeholder: null, active: false, createdAt: 1, updatedAt: 1,
+          content: { en: { label: 'Secret', audioId: null, audioDuration: null }, fa: { label: 'پنهان', audioId: null, audioDuration: null } } },
+        { id: 'b', boardId, order: 1, imageId: null, placeholder: null, active: true, createdAt: 1, updatedAt: 1,
+          content: { en: { label: 'Yes', audioId: null, audioDuration: null }, fa: { label: 'بله', audioId: null, audioDuration: null } } },
+      ],
+    })
+    await renderApp()
+    const yes = await screen.findByRole('button', { name: 'Yes' })
+    const cells = [...document.querySelectorAll('.child-grid > *')]
+    expect(cells).toHaveLength(2)
+    expect(cells[0].classList.contains('card-slot')).toBe(true)
+    expect(cells[0].getAttribute('aria-hidden')).toBe('true')
+    expect(cells[1]).toBe(yes)
+  })
+
+  test('a card without a word still has a name for screen readers', async () => {
+    await seedFamily({
+      cards: (boardId) => [
+        { id: 'p', boardId, order: 0, imageId: null, placeholder: { emoji: '🧸', tone: 'sky' }, active: true, createdAt: 1, updatedAt: 1,
+          content: { en: { label: '', audioId: null, audioDuration: null }, fa: { label: '', audioId: null, audioDuration: null } } },
+      ],
+    })
+    await renderApp()
+    expect(await screen.findByRole('button', { name: /^Card ⁨?1⁩?$/ })).toBeTruthy()
   })
 
   test('hidden cards are not shown to the child', async () => {

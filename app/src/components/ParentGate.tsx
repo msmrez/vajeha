@@ -1,5 +1,6 @@
 import { useState } from 'react'
 import { useI18n } from '../i18n/I18nProvider'
+import { useModal } from '../lib/modal'
 import { verifyPin } from '../lib/pin'
 import { useStore } from '../state/AppStore'
 import { PinPad } from './PinPad'
@@ -13,11 +14,12 @@ export function ParentGate({ onUnlock, onCancel }: { onUnlock: () => void; onCan
   const [stage, setStage] = useState<Stage>('enter')
   const [error, setError] = useState<string | null>(null)
   const [word, setWord] = useState('')
+  const dialog = useModal<HTMLDivElement>()
 
   if (stage === 'reset') {
     const matches = word.trim().toUpperCase() === t('pinResetWord').toUpperCase()
     return (
-      <div className="overlay" role="dialog" aria-modal="true" aria-labelledby="reset-title">
+      <div ref={dialog} className="overlay" role="dialog" aria-modal="true" aria-labelledby="reset-title">
         <form
           className="panel reset-panel"
           onSubmit={(e) => {
@@ -51,7 +53,7 @@ export function ParentGate({ onUnlock, onCancel }: { onUnlock: () => void; onCan
   }
 
   return (
-    <div className="overlay" role="dialog" aria-modal="true">
+    <div ref={dialog} className="overlay" role="dialog" aria-modal="true" aria-label={t('pinTitle')}>
       <div className="panel pin-panel">
         {stage === 'enter' ? (
           <PinPad

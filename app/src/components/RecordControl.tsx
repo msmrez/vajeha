@@ -44,8 +44,9 @@ export function RecordControl({ playKey, value, onRecorded, onRemove }: RecordCo
     if (playing) return voicePlayer.stop()
     if (value.newAudio) return voicePlayer.play(playKey, `draft:${playKey}`, value.newAudio.blob)
     if (!value.audioId) return
+    const ticket = voicePlayer.request()
     const record = await getMedia(value.audioId)
-    if (record) voicePlayer.play(playKey, value.audioId, record.blob)
+    if (record && voicePlayer.isLatest(ticket)) voicePlayer.play(playKey, value.audioId, record.blob)
   }
 
   const holdHandlers = {

@@ -47,9 +47,12 @@ export const hasLabel = (l: LangDraft) => l.label.trim().length > 0
 /**
  * A card needs its word in the language the app is using: a Persian parent always gives the Persian
  * word, an English parent the English one. The other language, photo and voices can come later.
+ * A card that already has a word in the other language (made before the app language changed) can
+ * still be saved, so changing its photo or voice never forces a translation first.
  */
 export function isDraftSavable(d: CardDraft, lang: Lang): boolean {
-  return hasLabel(d.content[lang])
+  if (hasLabel(d.content[lang])) return true
+  return d.base !== null && (hasLabel(d.content.en) || hasLabel(d.content.fa))
 }
 
 export function isDraftDirty(d: CardDraft): boolean {

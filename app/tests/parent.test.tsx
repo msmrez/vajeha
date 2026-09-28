@@ -109,6 +109,22 @@ describe('card editor', () => {
     await waitFor(async () => expect((await repo.listCards()).some((c) => c.content.en.label === 'Juice')).toBe(true))
   }, 30000)
 
+  test('leaving a new card with a recording but no word asks first, instead of losing the recording', async () => {
+    await seedFamily({ cards: () => [] })
+    await renderApp()
+    await openParent()
+    fireEvent.click(screen.getAllByRole('button', { name: 'Add card' })[0])
+    await screen.findByRole('heading', { name: 'New card' })
+    await holdRecord('en')
+    await screen.findByRole('button', { name: /Play/ })
+    fireEvent.click(screen.getByRole('button', { name: 'Back' }))
+    const dialog = await screen.findByRole('alertdialog')
+    fireEvent.click(within(dialog).getByRole('button', { name: 'Save card' }))
+    await screen.findByText('Write the English word for this card first.')
+    expect(screen.getByRole('heading', { name: 'New card' })).toBeTruthy()
+    expect(await repo.listCards()).toHaveLength(0)
+  }, 30000)
+
   test('move later, hide and delete a card', async () => {
     await seedFamily()
     await renderApp()

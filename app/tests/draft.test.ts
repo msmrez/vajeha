@@ -18,6 +18,19 @@ describe('card drafts', () => {
     expect(isDraftSavable(blank, 'en')).toBe(false)
   })
 
+  test('an existing card with a word in the other language can still be saved', () => {
+    const englishOnly: Card = {
+      ...createStarterCards('b1', 1)[0],
+      content: { en: { label: 'TV', audioId: null, audioDuration: null }, fa: { label: '', audioId: null, audioDuration: null } },
+    }
+    expect(isDraftSavable(draftFromCard(englishOnly, 'b1'), 'fa')).toBe(true)
+    const wordless: Card = {
+      ...englishOnly,
+      content: { en: { ...englishOnly.content.en, label: '' }, fa: englishOnly.content.fa },
+    }
+    expect(isDraftSavable(draftFromCard(wordless, 'b1'), 'fa')).toBe(false)
+  })
+
   test('one card holds both languages — never two copies', () => {
     const d = draftFromCard(null, 'b1')
     const draft = {

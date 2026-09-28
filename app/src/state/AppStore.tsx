@@ -128,8 +128,17 @@ export function AppStoreProvider({ children }: { children: ReactNode }) {
       const draft = latest ? { ...input, base: latest } : input
       const siblings = state.cards.filter((c) => c.boardId === draft.boardId && c.id !== draft.base?.id)
       const plan = planSave(draft, nextOrder(siblings), Date.now())
-      for (const w of plan.writes) await repo.putMedia(w.kind, w.blob, w.id)
-      await repo.saveCards([plan.card])
+      try {
+        for (const w of plan.writes) await repo.putMedia(w.kind, w.blob, w.id)
+        await repo.saveCards([plan.card])
+      } catch (error) {
+        // Nothing points at the new photo or recordings yet: remove them so a failed save (e.g. a
+        // full device) leaves no orphans behind, then let the editor show the error.
+        await repo.deleteMedia(plan.writes.map((w) => w.id)).catch((cleanup: unknown) =>
+          console.warn('[vajeha] could not tidy up after a failed save', cleanup),
+        )
+        throw error
+      }
       await repo.deleteMedia(plan.deletes)
       plan.deletes.forEach((id) => voicePlayer.forget(id))
       releaseMedia(plan.deletes)

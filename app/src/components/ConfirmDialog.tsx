@@ -1,4 +1,5 @@
 import { useEffect, useRef } from 'react'
+import { useModal } from '../lib/modal'
 
 export interface ConfirmAction {
   readonly label: string
@@ -15,6 +16,7 @@ interface ConfirmDialogProps {
 
 /** In-app replacement for window.confirm: follows the app language, direction and design. */
 export function ConfirmDialog({ title, body, actions, onDismiss }: ConfirmDialogProps) {
+  const dialog = useModal<HTMLDivElement>()
   const firstButton = useRef<HTMLButtonElement>(null)
 
   useEffect(() => {
@@ -28,6 +30,7 @@ export function ConfirmDialog({ title, body, actions, onDismiss }: ConfirmDialog
 
   return (
     <div
+      ref={dialog}
       className="overlay"
       role="alertdialog"
       aria-modal="true"

@@ -9,7 +9,8 @@
   --mat: #ffffff;
   --ink: #221e1b;
   --ink-2: #5d564f;
-  --ink-3: #8d857c;
+  /* Quiet text, still readable: at least 4.5:1 on paper, paper-2 and the white mat. */
+  --ink-3: #6b645c;
   --line: rgba(34, 30, 27, 0.1);
 
   --firouzeh: #17726f;
@@ -19,7 +20,7 @@
   --saffron-soft: #fbecca;
   --rec: #d6473a;
   --rec-soft: #fbe1dd;
-  --warn: #b0661a;
+  --warn: #8f5010;
 
   --tone-saffron: #fbe7bd;
   --tone-firouzeh: #d3ebe7;

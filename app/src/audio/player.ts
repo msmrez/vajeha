@@ -20,6 +20,7 @@ class VoicePlayer {
   private readonly blobs = new Map<string, Blob>()
   private current: Playing | null = null
   private readonly listeners = new Set<Listener>()
+  private requests = 0
 
   // Arrow properties: passed straight to useSyncExternalStore.
   subscribe = (listener: Listener): (() => void) => {
@@ -78,6 +79,20 @@ class VoicePlayer {
     setAudioSession('playback')
     const ctx = this.context()
     if (ctx && ctx.state !== 'running') void ctx.resume().catch(() => undefined)
+  }
+
+  /**
+   * For a voice that must be read from the device first: take a ticket before reading, and play only
+   * if `isLatest(ticket)` afterwards. Any newer request or any `stop()` (a new take, closing a screen)
+   * makes older tickets stale, so a slow read never starts talking after the parent has moved on.
+   */
+  request(): number {
+    this.requests += 1
+    return this.requests
+  }
+
+  isLatest(ticket: number): boolean {
+    return ticket === this.requests
   }
 
   forget(audioId: string) {
@@ -154,6 +169,7 @@ class VoicePlayer {
   }
 
   stop(): void {
+    this.requests += 1
     if (!this.current) return
     const playing = this.current
     this.current = null

@@ -19,20 +19,41 @@ const tapCard = async (name: string) => {
 /** Row text without the bidi isolates that wrap every inserted number. */
 const textOf = (el: Element) => (el.textContent ?? '').replace(/[\u2068\u2069]/g, '')
 
+/** The starter board, with an English voice on Water. */
+const seedVoicedWater = async (settings: Parameters<typeof seedFamily>[0] = {}) => {
+  const board = await seedFamily({
+    ...settings,
+    cards: (boardId) =>
+      createStarterCards(boardId, 1).map((c) =>
+        c.content.en.label === 'Water' ? { ...c, content: { ...c.content, en: { ...c.content.en, audioId: 'voice-water', audioDuration: 1 } } } : c,
+      ),
+  })
+  await repo.putMedia('audio', new Blob(['w'], { type: 'audio/webm' }), 'voice-water')
+  return board
+}
+
 describe('usage log', () => {
   test('a tap on the child board is counted, with its card and language', async () => {
-    await seedFamily()
+    await seedVoicedWater()
     await renderApp()
     await tapCard('Water')
-    await waitFor(async () => expect(await repo.listTaps()).toHaveLength(1))
+    await waitFor(async () => expect(await repo.listTaps()).toHaveLength(1), { timeout: 5000 })
     const [card] = (await repo.listCards()).filter((c) => c.content.en.label === 'Water')
     const [logged] = await repo.listTaps()
     expect(logged.cardId).toBe(card.id)
     expect(logged.lang).toBe('en')
   })
 
+  test('a tap on a card with no voice is not counted: nothing was said', async () => {
+    await seedVoicedWater()
+    await renderApp()
+    await tapCard('Mom')
+    await act(() => new Promise((r) => setTimeout(r, 100)))
+    expect(await repo.listTaps()).toHaveLength(0)
+  })
+
   test('nothing is counted when the parent turned counting off', async () => {
-    await seedFamily({ settings: { usageLog: false } })
+    await seedVoicedWater({ settings: { usageLog: false } })
     await renderApp()
     await tapCard('Water')
     await act(() => new Promise((r) => setTimeout(r, 50)))
