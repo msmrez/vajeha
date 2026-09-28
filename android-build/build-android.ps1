@@ -81,10 +81,13 @@ if (-not (Test-Path -LiteralPath $apkSource) -or -not (Test-Path -LiteralPath $a
 
 $apkTarget = Join-Path $PSScriptRoot 'vajeha-1.0.0.apk'
 $aabTarget = Join-Path $PSScriptRoot 'vajeha-1.0.0.aab'
+$binTarget = Join-Path $PSScriptRoot 'vajeha-1.0.0.bin'
 Copy-Item -LiteralPath $apkSource -Destination $apkTarget -Force
 Copy-Item -LiteralPath $aabSource -Destination $aabTarget -Force
-$hashes = Get-FileHash -Algorithm SHA256 -LiteralPath $apkTarget, $aabTarget
+& (Join-Path $PSScriptRoot 'generate-bazaar-bin.ps1') -BundlePath $aabTarget -BinPath $binTarget
+if ($LASTEXITCODE -ne 0) { throw 'Bazaar BIN generation failed.' }
+$hashes = Get-FileHash -Algorithm SHA256 -LiteralPath $apkTarget, $aabTarget, $binTarget
 $hashFile = Join-Path $PSScriptRoot 'SHA256SUMS.txt'
 $hashes | ForEach-Object { "$($_.Hash)  $([IO.Path]::GetFileName($_.Path))" } | Set-Content -LiteralPath $hashFile -Encoding ASCII
-Get-Item -LiteralPath $apkTarget, $aabTarget, $hashFile | Select-Object Name, Length, LastWriteTime
+Get-Item -LiteralPath $apkTarget, $aabTarget, $binTarget, $hashFile | Select-Object Name, Length, LastWriteTime
 $hashes | Select-Object Path, Hash

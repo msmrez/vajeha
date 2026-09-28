@@ -7,7 +7,12 @@ wrapper source and its Gradle project are kept under `app/android/`, on the dedi
 ## Build
 
 From this folder, run `./build-android.ps1`. It builds the React app, syncs it into the Capacitor
-Android project, creates a release APK and AAB, and copies both here.
+Android project, creates a release APK and AAB, generates the Bazaar BIN companion for the AAB,
+and copies all three files here.
+
+To generate only the Bazaar companion for an existing AAB, run
+`./generate-bazaar-bin.ps1`. Bazaar requires the AAB and its matching BIN for Bundle publishing;
+the BIN must be generated with the same release key as the AAB.
 
 The release build needs a signing key. The first release key is kept locally in this folder and
 excluded from Git. The script reads `signing.properties` automatically. To use another key, supply
@@ -35,6 +40,7 @@ both the keystore and its passwords: future Bazaar updates must be signed with t
 
 - `vajeha-1.0.0.apk` — install directly on an Android device.
 - `vajeha-1.0.0.aab` — upload as an Android App Bundle where supported by the store.
+- `vajeha-1.0.0.bin` — upload together with the matching AAB in Bazaar.
 
 ## Store assets still needed
 

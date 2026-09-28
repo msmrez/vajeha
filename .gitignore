@@ -5,3 +5,4 @@
 /android-build/*.jks
 /android-build/*.keystore
 /android-build/*.p12
+/android-build/bundlesigner-*.jar
