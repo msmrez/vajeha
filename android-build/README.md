@@ -41,6 +41,8 @@ both the keystore and its passwords: future Bazaar updates must be signed with t
 - `vajeha-1.0.0.apk` — install directly on an Android device.
 - `vajeha-1.0.0.aab` — upload as an Android App Bundle where supported by the store.
 - `vajeha-1.0.0.bin` — upload together with the matching AAB in Bazaar.
+- `vajeha-icon-512.png` — 512×512 app icon for the Bazaar listing.
+- `vajeha-icon-maskable-512.png` — maskable icon variant for stores or launchers that support it.
 
 ## Store assets still needed
 
