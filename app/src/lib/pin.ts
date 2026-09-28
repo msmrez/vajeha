@@ -14,7 +14,9 @@ export function newSalt(): string {
 export async function hashPin(pin: string, salt: string): Promise<string> {
   const data = new TextEncoder().encode(`${salt}:${pin}`)
   if (crypto.subtle) return toHex(await crypto.subtle.digest('SHA-256', data))
-  // Insecure contexts have no SubtleCrypto; fall back to FNV-1a.
+  // Insecure contexts (plain http, some old WebViews) have no SubtleCrypto; fall back to FNV-1a, a fast,
+  // weak hash. vajeha.com is HTTPS-only (HSTS), so this should never run in production; it exists so a
+  // local test copy still works. A PIN made here stays usable ("fnv-" hashes verify the same way).
   let h = 0x811c9dc5
   for (const byte of data) {
     h ^= byte

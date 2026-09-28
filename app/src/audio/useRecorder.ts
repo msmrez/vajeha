@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react'
-import { isAppleWebKit, setAudioSession } from './session'
+import { isAppleWebKit, isIos, setAudioSession } from './session'
 
 export type RecorderStatus = 'idle' | 'starting' | 'recording'
 /**
@@ -117,7 +117,7 @@ export function useRecorder(onRecorded: (recording: Recording) => void) {
     }
     if (!isRecordingSupported()) {
       // iOS in-app browsers (WhatsApp, Instagram…) often have no microphone access at all.
-      setError(isAppleWebKit() && /iPhone|iPad|iPod/.test(navigator.userAgent) ? 'openInSafari' : 'unavailable')
+      setError(isAppleWebKit() && isIos() ? 'openInSafari' : 'unavailable')
       return
     }
     setError(null)

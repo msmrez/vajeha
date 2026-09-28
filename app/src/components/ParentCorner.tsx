@@ -33,8 +33,10 @@ export function ParentCorner({ onUnlockRequest }: { onUnlockRequest: () => void 
     frame.current = requestAnimationFrame(tick)
   }
 
-  const begin = () => {
+  /** Starts the hold; the ring is placed around the button wherever it is now (finger or keyboard). */
+  const begin = (button: HTMLElement) => {
     if (frame.current !== null) return
+    setHalo(haloPosition(button.getBoundingClientRect(), { width: window.innerWidth, height: window.innerHeight }))
     startedAt.current = performance.now()
     frame.current = requestAnimationFrame(tick)
   }
@@ -49,13 +51,12 @@ export function ParentCorner({ onUnlockRequest }: { onUnlockRequest: () => void 
       data-holding={progress > 0 || undefined}
       onPointerDown={(e) => {
         e.currentTarget.setPointerCapture(e.pointerId)
-        setHalo(haloPosition(e.currentTarget.getBoundingClientRect(), { width: window.innerWidth, height: window.innerHeight }))
-        begin()
+        begin(e.currentTarget)
       }}
       onPointerUp={cancel}
       onPointerCancel={cancel}
       onKeyDown={(e) => {
-        if ((e.key === 'Enter' || e.key === ' ') && !e.repeat) begin()
+        if ((e.key === 'Enter' || e.key === ' ') && !e.repeat) begin(e.currentTarget)
       }}
       onKeyUp={cancel}
       onContextMenu={(e) => e.preventDefault()}

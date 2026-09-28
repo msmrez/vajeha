@@ -63,11 +63,7 @@ export function isStandalone(): boolean {
   return iosStandalone || window.matchMedia?.('(display-mode: standalone)').matches === true
 }
 
-/** iPhone, iPod, or iPad (iPadOS reports itself as a Mac with touch). */
-export function isIos(): boolean {
-  const ua = navigator.userAgent
-  return /iPhone|iPad|iPod/.test(ua) || (ua.includes('Macintosh') && navigator.maxTouchPoints > 1)
-}
+export { isIos } from './audio/session'
 
 export const canPromptInstall = () => deferredPrompt !== null
 

@@ -1,7 +1,7 @@
 import { act, renderHook } from '@testing-library/react'
 import { afterEach, describe, expect, test, vi } from 'vitest'
 import { voicePlayer } from '../src/audio/player'
-import { isAppleWebKit } from '../src/audio/session'
+import { isAppleWebKit, isIos } from '../src/audio/session'
 import { micErrorOf, mimeCandidates, useRecorder } from '../src/audio/useRecorder'
 
 const IPHONE_SAFARI =
@@ -27,6 +27,14 @@ describe('iPhone detection and recording format', () => {
     expect(isAppleWebKit(IPHONE_CHROME)).toBe(true)
     expect(isAppleWebKit(MAC_CHROME)).toBe(false)
     expect(isAppleWebKit(ANDROID)).toBe(false)
+  })
+
+  test('an iPad counts as iOS even though it reports itself as a Mac (it has touch)', () => {
+    const IPAD = 'Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/17.0 Safari/605.1.15'
+    expect(isIos(IPAD, 5)).toBe(true)
+    expect(isIos(IPAD, 0)).toBe(false) // a real Mac
+    expect(isIos(IPHONE_CHROME, 5)).toBe(true)
+    expect(isIos(ANDROID, 5)).toBe(false)
   })
 
   test('Apple records MP4 (its native format) first; others prefer WebM', () => {

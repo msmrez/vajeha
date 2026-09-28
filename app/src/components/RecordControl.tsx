@@ -1,5 +1,6 @@
 import { useEffect, useSyncExternalStore } from 'react'
 import { voicePlayer } from '../audio/player'
+import { isIos } from '../audio/session'
 import { useRecorder, type Recording, type RecorderError } from '../audio/useRecorder'
 import { getMedia } from '../data/repo'
 import type { LangDraft } from '../data/draft'
@@ -16,10 +17,8 @@ interface RecordControlProps {
   readonly onRemove: () => void
 }
 
-const iPhone = typeof navigator !== 'undefined' && /iPhone|iPad|iPod/.test(navigator.userAgent)
-
 const ERROR_TEXT: Record<Exclude<RecorderError, null>, StringKey> = {
-  blocked: iPhone ? 'micBlockedIos' : 'micBlocked',
+  blocked: 'micBlocked',
   busy: 'micBusy',
   openInSafari: 'micOpenInSafari',
   unavailable: 'micUnavailable',
@@ -78,7 +77,9 @@ export function RecordControl({ playKey, value, onRecorded, onRemove }: RecordCo
     onContextMenu: (e: React.MouseEvent) => e.preventDefault(),
   }
 
-  const errorText = recorder.error ? t(ERROR_TEXT[recorder.error]) : null
+  // iPhone and iPad hide the microphone switch in their own Settings app: say where.
+  const errorKey = recorder.error === 'blocked' && isIos() ? 'micBlockedIos' : recorder.error ? ERROR_TEXT[recorder.error] : null
+  const errorText = errorKey ? t(errorKey) : null
   const starting = recorder.status === 'starting'
 
   // New take replaces the previous draft recording: forget its decoded buffer.

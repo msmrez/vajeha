@@ -19,6 +19,14 @@ export function setAudioSession(type: SessionType): void {
   }
 }
 
+/** iPhone, iPod, or iPad (iPadOS reports itself as a Mac with touch). */
+export function isIos(
+  ua: string = typeof navigator === 'undefined' ? '' : navigator.userAgent,
+  touchPoints: number = typeof navigator === 'undefined' ? 0 : navigator.maxTouchPoints ?? 0,
+): boolean {
+  return /iPhone|iPad|iPod/.test(ua) || (ua.includes('Macintosh') && touchPoints > 1)
+}
+
 /** Safari on iPhone, iPad and Mac, and every browser on iOS (all use WebKit). Not Chrome/Edge on a Mac. */
 export function isAppleWebKit(ua: string = typeof navigator === 'undefined' ? '' : navigator.userAgent): boolean {
   return /AppleWebKit/.test(ua) && !/Chrome\/|Chromium|Edg\/|Android/.test(ua)

@@ -780,6 +780,8 @@ Persian:
 
 Use natural Persian rather than a literal machine translation if a better phrase fits the intended emotional meaning.
 
+(The app currently says «کمک کنیم کودکان حرفشان را بزنند.» and, in English, "Let's help children say what they mean.")
+
 Screen 2:
 
 "Add the things she uses most."
