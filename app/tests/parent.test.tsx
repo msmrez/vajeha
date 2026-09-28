@@ -77,10 +77,10 @@ describe('card editor', () => {
     await typePin('۱۲۳۴')
     await screen.findByText(/برای ویرایش روی کارت بزنید/)
     fireEvent.click(screen.getAllByRole('button', { name: 'افزودن کارت' })[0])
-    await screen.findByRole('heading', { name: 'کارت تازه' })
+    await screen.findByRole('heading', { name: 'کارت جدید' })
     fireEvent.change(document.querySelector('input[lang="en"]')!, { target: { value: 'Water' } })
     fireEvent.click(screen.getByRole('button', { name: 'ذخیرهٔ کارت' }))
-    await screen.findByText('اول نوشتهٔ فارسی این کارت را بنویسید.')
+    await screen.findByText('اول کلمهٔ فارسی این کارت را بنویسید.')
     expect(await repo.listCards()).toHaveLength(0)
   }, 30000)
 

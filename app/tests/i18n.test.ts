@@ -21,6 +21,15 @@ describe('bilingual strings', () => {
     expect(STRINGS.fa.onbThingsTitle).toContain('می‌کند')
   })
 
+  test('Persian follows the Academy spelling rules the copy was reviewed against', () => {
+    const all = Object.values(STRINGS.fa).join('\n')
+    expect(all).not.toMatch(/[\u064A\u0643]/) // Arabic yeh/kaf instead of Persian ی/ک
+    expect(all).not.toMatch(/جابجا|اینکه|آنها/) // جابه‌جا، این‌که، آن‌ها
+    expect(all).not.toMatch(/(^|\s)(ن?می) /) // «می» always joined with a half-space
+    expect(all).not.toMatch(/\S (ها|های)(\s|$)/) // plural «ها» never after a full space
+    expect(all).not.toMatch(/تازه/) // «جدید» is the one word for "new"
+  })
+
   test('direction follows language', () => {
     expect(dirOf('fa')).toBe('rtl')
     expect(dirOf('en')).toBe('ltr')

@@ -25,7 +25,7 @@ describe('onboarding', () => {
     await screen.findByText('یک بار دیگر وارد کنید')
     await typePin('۱۲۳۴')
     await screen.findByText('اولین کارت را بسازید')
-    fireEvent.click(screen.getByRole('button', { name: 'فعلاً رد شو' }))
+    fireEvent.click(screen.getByRole('button', { name: 'فعلاً نه، بعداً می‌سازم' }))
     await screen.findByText(/دایرهٔ کوچک گوشهٔ صفحه/)
     expect(document.querySelectorAll('.child-grid .card')).toHaveLength(12)
     const settings = await repo.loadSettings()

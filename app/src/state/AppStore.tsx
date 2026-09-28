@@ -192,7 +192,7 @@ export function AppStoreProvider({ children }: { children: ReactNode }) {
   const addBoard = useCallback(async () => {
     const board: Board = {
       id: newId(),
-      name: { en: 'New board', fa: 'تابلوی تازه' },
+      name: { en: 'New board', fa: 'تابلوی جدید' },
       order: state.boards.reduce((m, b) => Math.max(m, b.order), -1) + 1,
       createdAt: Date.now(),
     }

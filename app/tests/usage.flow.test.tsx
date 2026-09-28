@@ -82,7 +82,7 @@ describe('usage log', () => {
     fireEvent.click(await screen.findByRole('button', { name: /گزارش استفاده/ }))
     await screen.findByRole('heading', { name: 'تابلو چطور استفاده می‌شود' })
     await waitFor(() => expect(document.querySelector('.usage-hero-value')?.textContent).toBe('۱'))
-    expect(textOf(document.querySelector('.usage-cards li')!)).toContain('۱ لمس')
+    expect(textOf(document.querySelector('.usage-cards li')!)).toContain('۱ بار')
   }, 30000)
 })
 
