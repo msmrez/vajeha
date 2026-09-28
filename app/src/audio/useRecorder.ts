@@ -39,6 +39,28 @@ export function isRecordingSupported(): boolean {
   return typeof MediaRecorder !== 'undefined' && !!navigator.mediaDevices?.getUserMedia
 }
 
+type MicPermission = PermissionState | 'unknown'
+
+/** The microphone permission before asking, where the browser can tell (Safari 16+, Chrome, Firefox). */
+function micPermission(): Promise<MicPermission> {
+  try {
+    const query = navigator.permissions?.query({ name: 'microphone' as PermissionName })
+    return query ? query.then((s) => s.state, () => 'unknown') : Promise.resolve('unknown')
+  } catch {
+    return Promise.resolve('unknown')
+  }
+}
+
+/**
+ * Released before the microphone opened: was that the "Allow microphone?" prompt taking the touch
+ * (say the mic is ready now, hold again), or just a quick release (say keep holding)?
+ */
+export function releasedEarlyError(before: MicPermission, waitedMs: number): 'ready' | 'tooShort' {
+  if (before === 'prompt') return 'ready'
+  if (before === 'granted' || before === 'denied') return 'tooShort'
+  return waitedMs >= PROMPT_MS ? 'ready' : 'tooShort'
+}
+
 /** Turns a getUserMedia failure into something a parent can act on. */
 export function micErrorOf(err: unknown): Exclude<RecorderError, null> {
   const name = err instanceof DOMException || err instanceof Error ? err.name : ''
@@ -125,6 +147,7 @@ export function useRecorder(onRecorded: (recording: Recording) => void) {
     setStatus('starting')
     startingRef.current = true
     const askedAt = performance.now()
+    const permissionBefore = micPermission()
     try {
       if (!streamRef.current || streamRef.current.getAudioTracks().every((t) => t.readyState === 'ended')) {
         setAudioSession('play-and-record')
@@ -150,7 +173,7 @@ export function useRecorder(onRecorded: (recording: Recording) => void) {
     // say so, so the parent knows to hold again (otherwise it looks like nothing happened).
     if (wantStopRef.current) {
       setStatus('idle')
-      setError(performance.now() - askedAt >= PROMPT_MS ? 'ready' : 'tooShort')
+      setError(releasedEarlyError(await permissionBefore, performance.now() - askedAt))
       afterTake()
       return
     }

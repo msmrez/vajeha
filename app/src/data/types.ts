@@ -12,6 +12,10 @@ export type RepeatWait = 0 | 1 | 3 | 5
 
 export const REPEAT_WAIT_CHOICES: readonly RepeatWait[] = [0, 1, 3, 5] as const
 
+/** When a card speaks: as soon as the finger lands (like a real button), or when it lifts (lets a board scroll). */
+export type SpeakOn = 'press' | 'release'
+export const SPEAK_ON_CHOICES: readonly SpeakOn[] = ['press', 'release'] as const
+
 /** Text + recording for one language. The photo is shared across languages. */
 export interface LocalizedContent {
   readonly label: string
@@ -86,6 +90,7 @@ export interface Settings {
   readonly childPhotoId: string | null
   readonly columns: Columns
   readonly repeatWait: RepeatWait
+  readonly speakOn: SpeakOn
   readonly showLabels: boolean
   /** Count the child's taps so parents can see which cards get used. */
   readonly usageLog: boolean
@@ -114,6 +119,7 @@ export const DEFAULT_SETTINGS: Settings = {
   childPhotoId: null,
   columns: 3,
   repeatWait: 0,
+  speakOn: 'press',
   showLabels: true,
   usageLog: true,
   activeBoardId: null,

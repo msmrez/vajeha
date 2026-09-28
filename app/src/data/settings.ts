@@ -2,8 +2,10 @@ import {
   COLUMN_CHOICES,
   DEFAULT_SETTINGS,
   REPEAT_WAIT_CHOICES,
+  SPEAK_ON_CHOICES,
   type Columns,
   type RepeatWait,
+  type SpeakOn,
   type Settings,
 } from './types'
 
@@ -26,6 +28,10 @@ function pickRepeatWait(stored: Record<string, unknown>): RepeatWait {
     : DEFAULT_SETTINGS.repeatWait
 }
 
+function pickSpeakOn(stored: Record<string, unknown>): SpeakOn {
+  return SPEAK_ON_CHOICES.includes(stored.speakOn as SpeakOn) ? (stored.speakOn as SpeakOn) : DEFAULT_SETTINGS.speakOn
+}
+
 /** Fills defaults and upgrades older stored settings (device storage or a backup file). */
 export function normalizeSettings(stored: Record<string, unknown>): Settings {
   const { cardSize: _legacy, ...rest } = stored
@@ -34,5 +40,6 @@ export function normalizeSettings(stored: Record<string, unknown>): Settings {
     ...(rest as Partial<Settings>),
     columns: pickColumns(stored),
     repeatWait: pickRepeatWait(stored),
+    speakOn: pickSpeakOn(stored),
   }
 }

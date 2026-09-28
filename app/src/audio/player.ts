@@ -73,6 +73,15 @@ class VoicePlayer {
     return this.buffers.has(audioId) || this.blobs.has(audioId)
   }
 
+  /**
+   * Can this voice start the instant a finger lands? Only when sound is already unlocked and the
+   * recording is decoded: a finger landing is not a "user gesture" on iPhone (lifting it is), so the
+   * very first tap, or a voice that isn't decoded yet, has to wait for the finger to lift.
+   */
+  canPlayOnPress(audioId: string): boolean {
+    return this.ctx?.state === 'running' && this.buffers.has(audioId)
+  }
+
   /** Call synchronously inside a tap handler so iOS allows sound. */
   unlock(): void {
     // iPhone: speak through the speaker even with the ringer switch on silent.

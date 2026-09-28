@@ -1,5 +1,5 @@
 import { act, fireEvent, screen, waitFor, within } from '@testing-library/react'
-import { afterEach, beforeEach, describe, expect, test } from 'vitest'
+import { afterEach, beforeEach, describe, expect, test, vi } from 'vitest'
 import { cleanup } from '@testing-library/react'
 import * as repo from '../src/data/repo'
 import { DOUBLE_TAP_MS } from '../src/audio/tapGuard'
@@ -259,6 +259,39 @@ describe('child board', () => {
     fireEvent.click(mom)
     await act(() => new Promise((r) => setTimeout(r, 50)))
     expect(playingLabel()).toBe('Water')
+  })
+
+  test('PRESS → VOICE: a card speaks as the finger lands, and its click on lift doesn’t play it again', async () => {
+    await seedTwoVoiceCards()
+    await renderApp()
+    const water = await screen.findByRole('button', { name: 'Water' })
+    const { voicePlayer } = await import('../src/audio/player')
+    // Decoded and unlocked (jsdom can't decode audio, so say so directly).
+    const ready = vi.spyOn(voicePlayer, 'canPlayOnPress').mockReturnValue(true)
+    await waitFor(() => expect(voicePlayer.isReady('audio-a')).toBe(true), PLAY_WAIT)
+    const play = vi.spyOn(voicePlayer, 'play')
+    fireEvent.pointerDown(water, { pointerId: 7 })
+    await waitFor(() => expect(playingLabel()).toBe('Water'))
+    fireEvent.pointerUp(window, { pointerId: 7 })
+    fireEvent.click(water, { detail: 1 })
+    expect(play).toHaveBeenCalledTimes(1)
+    play.mockRestore()
+    ready.mockRestore()
+  })
+
+  test('“when the finger lifts”: nothing plays on touch, the lift plays it', async () => {
+    await seedTwoVoiceCards({ speakOn: 'release' })
+    await renderApp()
+    const water = await screen.findByRole('button', { name: 'Water' })
+    const { voicePlayer } = await import('../src/audio/player')
+    const ready = vi.spyOn(voicePlayer, 'canPlayOnPress').mockReturnValue(true)
+    fireEvent.pointerDown(water, { pointerId: 8 })
+    await act(() => new Promise((r) => setTimeout(r, 50)))
+    expect(playingLabel()).toBeUndefined()
+    fireEvent.pointerUp(window, { pointerId: 8 })
+    fireEvent.click(water, { detail: 1 })
+    await waitFor(() => expect(playingLabel()).toBe('Water'), PLAY_WAIT)
+    ready.mockRestore()
   })
 
   test('the empty board’s Add card button still asks for the PIN', async () => {

@@ -2,7 +2,7 @@ import { act, renderHook } from '@testing-library/react'
 import { afterEach, describe, expect, test, vi } from 'vitest'
 import { voicePlayer } from '../src/audio/player'
 import { isAppleWebKit, isIos } from '../src/audio/session'
-import { micErrorOf, mimeCandidates, useRecorder } from '../src/audio/useRecorder'
+import { micErrorOf, mimeCandidates, releasedEarlyError, useRecorder } from '../src/audio/useRecorder'
 
 const IPHONE_SAFARI =
   'Mozilla/5.0 (iPhone; CPU iPhone OS 18_5 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/18.5 Mobile/15E148 Safari/604.1'
@@ -40,6 +40,13 @@ describe('iPhone detection and recording format', () => {
   test('Apple records MP4 (its native format) first; others prefer WebM', () => {
     expect(mimeCandidates(true)[0]).toBe('audio/mp4')
     expect(mimeCandidates(false)[0]).toBe('audio/webm;codecs=opus')
+  })
+
+  test('letting go early only says "the mic is ready" when the permission prompt really appeared', () => {
+    expect(releasedEarlyError('prompt', 100)).toBe('ready')
+    expect(releasedEarlyError('granted', 900)).toBe('tooShort') // a slow iPhone mic, no prompt
+    expect(releasedEarlyError('unknown', 900)).toBe('ready') // no Permissions API: guess from the wait
+    expect(releasedEarlyError('unknown', 100)).toBe('tooShort')
   })
 
   test('microphone failures become messages a parent can act on', () => {

@@ -45,8 +45,29 @@ describe('card editor', () => {
     const btn = (await screen.findAllByRole('button', { name: 'Hold to record' }))[0]
     fireEvent.pointerDown(btn, { pointerId: 3 })
     await waitFor(() => expect(btn.hasAttribute('data-recording')).toBe(true))
+    // Longer than a tap, shorter than the half-second minimum take.
+    await act(() => new Promise((r) => setTimeout(r, 400)))
     fireEvent.pointerUp(btn, { pointerId: 3 })
     await screen.findByText('Keep holding while you speak.')
+  }, 30000)
+
+  test('a quick tap starts recording and the next tap stops it, for parents who can’t hold', async () => {
+    await seedFamily({ cards: () => [] })
+    await renderApp()
+    await openParent()
+    fireEvent.click(screen.getAllByRole('button', { name: 'Add card' })[0])
+    await screen.findByRole('heading', { name: 'New card' })
+    const btn = document.querySelector('.lang-panel[data-lang="en"] .btn-record') as HTMLElement
+    fireEvent.pointerDown(btn, { pointerId: 4 })
+    fireEvent.pointerUp(btn, { pointerId: 4 })
+    await waitFor(() => expect(btn.hasAttribute('data-recording')).toBe(true))
+    await act(() => new Promise((r) => setTimeout(r, 700)))
+    expect(btn.hasAttribute('data-recording')).toBe(true)
+    expect(btn.textContent).toContain('tap to stop')
+    fireEvent.pointerDown(btn, { pointerId: 5 })
+    fireEvent.pointerUp(btn, { pointerId: 5 })
+    await screen.findByRole('button', { name: /Play/ })
+    expect(screen.queryByText('Keep holding while you speak.')).toBeNull()
   }, 30000)
 
   test('in English, a card cannot be saved without its English word', async () => {

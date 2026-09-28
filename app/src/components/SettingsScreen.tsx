@@ -1,6 +1,7 @@
 import { useRef, useState } from 'react'
 import { exportBackup, importBackup } from '../data/backup'
-import { COLUMN_CHOICES, REPEAT_WAIT_CHOICES, type Board, type Columns, type Lang, type RepeatWait } from '../data/types'
+import { COLUMN_CHOICES, REPEAT_WAIT_CHOICES, SPEAK_ON_CHOICES, type Board, type Columns, type Lang, type RepeatWait, type SpeakOn } from '../data/types'
+import { cardsLookSmall } from '../lib/cardSize'
 import { localizeDigits } from '../i18n/format'
 import { useI18n } from '../i18n/I18nProvider'
 import { STRINGS } from '../i18n/strings'
@@ -176,6 +177,11 @@ export function SettingsScreen({ onBack }: { onBack: () => void }) {
           onChange={(v) => void store.updateSettings({ columns: Number(v) as Columns })}
         />
         <p className="hint">{t('columnsHint')}</p>
+        {cardsLookSmall(settings.columns, window.innerWidth) ? (
+          <p className="hint hint-warn" role="status">
+            {t('columnsSmall', { n: localizeDigits(settings.columns, lang) })}
+          </p>
+        ) : null}
         <label className="toggle-row">
           <span>{t('showLabels')}</span>
           <input
@@ -196,6 +202,14 @@ export function SettingsScreen({ onBack }: { onBack: () => void }) {
           onChange={(v) => void store.updateSettings({ repeatWait: Number(v) as RepeatWait })}
         />
         <p className="hint">{t('repeatWaitHint')}</p>
+        <p className="field-caption">{t('speakOn')}</p>
+        <Segmented<SpeakOn>
+          label={t('speakOn')}
+          value={settings.speakOn}
+          options={SPEAK_ON_CHOICES.map((v) => ({ value: v, label: t(v === 'press' ? 'speakOnPress' : 'speakOnRelease') }))}
+          onChange={(speakOn) => void store.updateSettings({ speakOn })}
+        />
+        <p className="hint">{t('speakOnHint')}</p>
         <label className="toggle-row">
           <span>{t('usageLogSetting')}</span>
           <input

@@ -1,6 +1,7 @@
 import { useEffect, useSyncExternalStore } from 'react'
 import { voicePlayer } from '../audio/player'
 import { isIos } from '../audio/session'
+import { usePressToRecord } from '../audio/usePressToRecord'
 import { useRecorder, type Recording, type RecorderError } from '../audio/useRecorder'
 import { getMedia } from '../data/repo'
 import type { LangDraft } from '../data/draft'
@@ -37,6 +38,8 @@ export function RecordControl({ playKey, value, onRecorded, onRemove }: RecordCo
   const has = value.newAudio !== null || value.audioId !== null
   const duration = value.newAudio?.duration ?? value.audioDuration ?? 0
   const recording = recorder.status === 'recording'
+  const pressRecord = usePressToRecord(recorder)
+  const recordingLabel = pressRecord.latched ? t('recordingTapStop') : t('recording')
 
   const play = async () => {
     voicePlayer.unlock()
@@ -53,18 +56,19 @@ export function RecordControl({ playKey, value, onRecorded, onRemove }: RecordCo
       e.preventDefault()
       e.currentTarget.setPointerCapture(e.pointerId)
       voicePlayer.stop()
-      // Safety net: a release anywhere ends the take, even if the button re-rendered under the finger.
-      const end = () => {
-        recorder.stop()
+      // Safety net: a release anywhere ends the press, even if the button re-rendered under the finger.
+      const end = (ev: PointerEvent) => {
+        if (ev.type === 'pointercancel') pressRecord.cancel()
+        else pressRecord.release()
         window.removeEventListener('pointerup', end)
         window.removeEventListener('pointercancel', end)
       }
       window.addEventListener('pointerup', end)
       window.addEventListener('pointercancel', end)
-      void recorder.start()
+      pressRecord.press()
     },
-    onPointerUp: () => recorder.stop(),
-    onPointerCancel: () => recorder.stop(),
+    onPointerUp: () => pressRecord.release(),
+    onPointerCancel: () => pressRecord.cancel(),
     onKeyDown: (e: React.KeyboardEvent) => {
       if ((e.key === ' ' || e.key === 'Enter') && !e.repeat) {
         e.preventDefault()
@@ -113,7 +117,11 @@ export function RecordControl({ playKey, value, onRecorded, onRemove }: RecordCo
         <button type="button" className="icon-btn" onClick={onRemove} aria-label={t('removeRecording')}>
           <Icon name="trash" />
         </button>
-        {errorText ? <p className="rec-error">{errorText}</p> : <p className="rec-tip">{t('holdToRecord')}</p>}
+        {errorText ? (
+          <p className="rec-error">{errorText}</p>
+        ) : (
+          <p className="rec-tip">{recording ? recordingLabel : t('holdOrTap')}</p>
+        )}
       </div>
     )
   }
@@ -122,10 +130,10 @@ export function RecordControl({ playKey, value, onRecorded, onRemove }: RecordCo
     <div className="rec">
       <button type="button" className="btn-record" data-recording={recording || undefined} {...holdHandlers}>
         <span className="rec-dot" aria-hidden="true" />
-        <span>{recording ? t('recording') : starting ? t('recStarting') : t('holdToRecord')}</span>
+        <span>{recording ? recordingLabel : starting ? t('recStarting') : t('holdToRecord')}</span>
         {recording ? <span className="rec-time">{formatDuration(recorder.elapsed, lang)}</span> : null}
       </button>
-      {errorText ? <p className="rec-error">{errorText}</p> : null}
+      {errorText ? <p className="rec-error">{errorText}</p> : <p className="rec-tip">{t('recTapTip')}</p>}
     </div>
   )
 }

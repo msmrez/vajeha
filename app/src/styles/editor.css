@@ -184,8 +184,12 @@
   grid-column: 1 / -1;
 }
 
+/* "Or tap to start and stop": the second way to record, quiet under the button. */
 .rec-tip {
-  display: none;
+  margin: 0;
+  color: var(--ink-3);
+  font-size: 14px;
+  text-align: center;
 }
 
 .btn-play {

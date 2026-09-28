@@ -43,4 +43,10 @@ describe('settings normalisation', () => {
     expect(normalizeSettings({ repeatWait: 2 }).repeatWait).toBe(0)
     expect(normalizeSettings({ repeatWait: '5' }).repeatWait).toBe(0)
   })
+
+  test('cards speak on touch by default; older settings get it too, and only the two choices count', () => {
+    expect(normalizeSettings({}).speakOn).toBe('press')
+    expect(normalizeSettings({ speakOn: 'release' }).speakOn).toBe('release')
+    expect(normalizeSettings({ speakOn: 'hover' }).speakOn).toBe('press')
+  })
 })

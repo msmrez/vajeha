@@ -314,6 +314,8 @@ The interaction should feel exactly like pressing a physical communication butto
 
 PRESS → VOICE
 
+By default a card speaks the moment the finger lands. (On iPhone a touch landing does not count as the tap that unlocks sound, so the very first tap after opening the app, or a voice that is not loaded yet, speaks when the finger lifts instead.) Parent setting "A card speaks": When touched (default) / When released. "When released" is for a board that scrolls or a child who slides a finger across the cards. Keyboard and switch access always work.
+
 ---
 
 # 9. STABLE CARD POSITIONS
@@ -423,6 +425,8 @@ After recording:
 Use a clear recording indicator.
 
 Show recording duration.
+
+Two ways to record with the same button: hold, speak and release; or tap once to start and tap again to stop (for a parent who finds holding hard, or is holding the child). A take still stops by itself after 30 seconds. While the microphone opens the button says "Wait…"; once it is recording it says "Speak now…", so nobody starts talking too early (on iPhone the microphone opens fresh for every take). If the button is let go before the microphone opened, the message says the microphone is ready only when the permission prompt really appeared; otherwise it asks to keep holding.
 
 The hint beside the record button suggests short recordings, one or two words the child could copy ("Water", "Water please" / «آب»، «آب بده»), rather than full sentences.
 
@@ -755,7 +759,8 @@ Parent can configure:
 * child's name
 * child's photograph/avatar
 * board layout
-* cards in each row (2–5), which fixes the grid on every device
+* cards in each row (2–5), which fixes the grid on every device. If the chosen number would make cards smaller than about 72 px (roughly 2 cm) on this screen, a warning suggests fewer cards
+* when a card speaks: when touched (default) or when released
 * wait before the same card plays again (Off, 1, 3 or 5 seconds)
 * parent PIN
 * application language

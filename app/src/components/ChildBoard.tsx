@@ -76,6 +76,29 @@ export function ChildBoard({ onOpenParent, onAddFirstCard }: ChildBoardProps) {
 
   // Each tap gets a number; a slow (not yet preloaded) tap must never cut off a newer one.
   const tapSeq = useRef(0)
+  // The card that already spoke when the finger landed, so its click (on lift) doesn't count twice.
+  const spokeOnPress = useRef<string | null>(null)
+
+  /** PRESS → VOICE: speak as the finger lands, when the voice can start instantly (see canPlayOnPress). */
+  const handlePress = (card: Card, pointerId: number) => {
+    // Before accept(), so a second finger (a palm) is seen by the guard.
+    guard.fingerDown(pointerId)
+    spokeOnPress.current = null
+    if (settings.speakOn !== 'press') return
+    const audioId = card.content[lang].audioId
+    if (!audioId || !voicePlayer.canPlayOnPress(audioId)) return
+    spokeOnPress.current = card.id
+    void handleTap(card)
+  }
+
+  const handleClick = (card: Card, e: React.MouseEvent) => {
+    // A keyboard or switch "click" has detail 0 and always speaks.
+    if (e.detail !== 0 && spokeOnPress.current === card.id) {
+      spokeOnPress.current = null
+      return
+    }
+    void handleTap(card)
+  }
 
   const handleTap = async (card: Card) => {
     voicePlayer.unlock()
@@ -169,7 +192,8 @@ export function ChildBoard({ onOpenParent, onAddFirstCard }: ChildBoardProps) {
               data-span={spanOf(card, settings.columns)}
               data-playing={playing === card.id || undefined}
               aria-label={label.text || t('cardNumber', { n: num(index + 1) })}
-              onClick={() => void handleTap(card)}
+              onPointerDown={(e) => handlePress(card, e.pointerId)}
+              onClick={(e) => handleClick(card, e)}
               onContextMenu={(e) => e.preventDefault()}
             >
               <span className="sound-rings" aria-hidden="true">
