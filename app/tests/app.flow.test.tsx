@@ -21,6 +21,8 @@ describe('onboarding', () => {
     fireEvent.click(screen.getByRole('button', { name: 'ادامه' }))
     await screen.findByText('راه ورود شما به بخش والدین')
     fireEvent.click(screen.getByRole('button', { name: 'ادامه' }))
+    // PIN dots fill from the left even in Persian.
+    expect(document.querySelector('.pin-dots')?.getAttribute('dir')).toBe('ltr')
     await typePin('۱۲۳۴')
     await screen.findByText('یک بار دیگر وارد کنید')
     await typePin('۱۲۳۴')

@@ -428,6 +428,8 @@ Show recording duration.
 
 Two ways to record with the same button: hold, speak and release; or tap once to start and tap again to stop (for a parent who finds holding hard, or is holding the child). A take still stops by itself after 30 seconds. While the microphone opens the button says "Wait…"; once it is recording it says "Speak now…", so nobody starts talking too early (on iPhone the microphone opens fresh for every take). If the button is let go before the microphone opened, the message says the microphone is ready only when the permission prompt really appeared; otherwise it asks to keep holding.
 
+Scrolling past the record button must never record by accident: a scroll may start on the button, the microphone opens only after the finger has rested on it for about 0.15 seconds, and a touch right after the page scrolled (to stop the scroll) is ignored. A quick tap still starts tap mode immediately.
+
 The hint beside the record button suggests short recordings, one or two words the child could copy ("Water", "Water please" / «آب»، «آب بده»), rather than full sentences.
 
 Closing the editor with unsaved changes always asks first (Save / Discard / Keep editing), even when the word is still missing; Save then points to the empty word.
@@ -523,6 +525,8 @@ Access it by holding a small settings area/button for approximately 2 seconds.
 While it is held, a progress ring (about 120px across, just wider than a thumb) fills around the finger. Holding it never selects text or opens the iPhone magnifier.
 
 Then show a simple parent PIN screen.
+
+The PIN dots fill from left to right in both languages, matching the keypad and the digits.
 
 The child should not accidentally enter Parent Mode.
 

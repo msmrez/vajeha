@@ -61,7 +61,8 @@ export function PinPad({ title, subtitle, error, onComplete, onCancel, footer }:
       ) : null}
       <h2 className="pin-title">{title}</h2>
       {subtitle ? <p className="pin-sub">{subtitle}</p> : null}
-      <div className="pin-dots" data-shake={shake || undefined} aria-live="polite">
+      {/* Dots fill left to right in both languages, like the keypad and the digits themselves. */}
+      <div className="pin-dots" dir="ltr" data-shake={shake || undefined} aria-live="polite">
         {Array.from({ length: PIN_LENGTH }, (_, i) => (
           <span key={i} data-on={i < pin.length || undefined} />
         ))}

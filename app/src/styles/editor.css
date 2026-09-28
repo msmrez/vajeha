@@ -137,7 +137,8 @@
   user-select: none;
   -webkit-user-select: none;
   -webkit-touch-callout: none;
-  touch-action: none;
+  /* Vertical scrolling may start here; the browser then cancels the press before recording begins. */
+  touch-action: pan-y;
   transition:
     transform var(--press-ms) var(--ease),
     background-color 150ms;
@@ -204,7 +205,7 @@
 
 .rec-done .btn-soft {
   padding: 0 12px;
-  touch-action: none;
+  touch-action: pan-y;
   -webkit-touch-callout: none;
   user-select: none;
   -webkit-user-select: none;
