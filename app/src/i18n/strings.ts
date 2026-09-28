@@ -226,7 +226,7 @@ const fa: Record<StringKey, string> = {
   appName: 'واژه‌ها',
   languageName: 'فارسی',
 
-  onbWelcomeTitle: 'کمک کنیم کودکتان حرفشان را بزنند.',
+  onbWelcomeTitle: 'کمک کنیم کودکان حرفشان را بزنند.',
   onbWelcomeBody: 'عکس‌های واقعی و صدای خانواده؛ با یک لمس، حرفشان شنیده می‌شود.',
   onbStart: 'شروع کنیم',
   onbPoint1Title: 'عکس‌های واقعی از زندگی‌اش',
