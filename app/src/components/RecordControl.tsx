@@ -1,9 +1,10 @@
 import { useEffect, useSyncExternalStore } from 'react'
 import { voicePlayer } from '../audio/player'
-import { useRecorder, type Recording } from '../audio/useRecorder'
+import { useRecorder, type Recording, type RecorderError } from '../audio/useRecorder'
 import { getMedia } from '../data/repo'
 import type { LangDraft } from '../data/draft'
 import { useI18n } from '../i18n/I18nProvider'
+import type { StringKey } from '../i18n/strings'
 import { formatDuration } from '../i18n/format'
 import { Icon } from './Icon'
 
@@ -13,6 +14,17 @@ interface RecordControlProps {
   readonly value: LangDraft
   readonly onRecorded: (recording: Recording) => void
   readonly onRemove: () => void
+}
+
+const iPhone = typeof navigator !== 'undefined' && /iPhone|iPad|iPod/.test(navigator.userAgent)
+
+const ERROR_TEXT: Record<Exclude<RecorderError, null>, StringKey> = {
+  blocked: iPhone ? 'micBlockedIos' : 'micBlocked',
+  busy: 'micBusy',
+  openInSafari: 'micOpenInSafari',
+  unavailable: 'micUnavailable',
+  ready: 'micReady',
+  tooShort: 'holdLonger',
 }
 
 function usePlaying(key: string) {
@@ -65,14 +77,8 @@ export function RecordControl({ playKey, value, onRecorded, onRemove }: RecordCo
     onContextMenu: (e: React.MouseEvent) => e.preventDefault(),
   }
 
-  const errorText =
-    recorder.error === 'blocked'
-      ? t('micBlocked')
-      : recorder.error === 'unavailable'
-        ? t('micUnavailable')
-        : recorder.error === 'tooShort'
-          ? t('holdLonger')
-          : null
+  const errorText = recorder.error ? t(ERROR_TEXT[recorder.error]) : null
+  const starting = recorder.status === 'starting'
 
   // New take replaces the previous draft recording: forget its decoded buffer.
   useEffect(() => () => voicePlayer.forget(`draft:${playKey}`), [value.newAudio, playKey])
@@ -114,7 +120,7 @@ export function RecordControl({ playKey, value, onRecorded, onRemove }: RecordCo
     <div className="rec">
       <button type="button" className="btn-record" data-recording={recording || undefined} {...holdHandlers}>
         <span className="rec-dot" aria-hidden="true" />
-        <span>{recording ? t('recording') : t('holdToRecord')}</span>
+        <span>{recording ? t('recording') : starting ? t('recStarting') : t('holdToRecord')}</span>
         {recording ? <span className="rec-time">{formatDuration(recorder.elapsed, lang)}</span> : null}
       </button>
       {errorText ? <p className="rec-error">{errorText}</p> : null}

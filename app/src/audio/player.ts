@@ -1,4 +1,5 @@
 import { readArrayBuffer } from '../lib/blob'
+import { setAudioSession } from './session'
 
 /**
  * One voice at a time. Recordings are decoded ahead of time into memory so a tap
@@ -73,6 +74,8 @@ class VoicePlayer {
 
   /** Call synchronously inside a tap handler so iOS allows sound. */
   unlock(): void {
+    // iPhone: speak through the speaker even with the ringer switch on silent.
+    setAudioSession('playback')
     const ctx = this.context()
     if (ctx && ctx.state !== 'running') void ctx.resume().catch(() => undefined)
   }
