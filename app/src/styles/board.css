@@ -215,6 +215,8 @@
   border-radius: 50%;
   background: transparent;
   touch-action: none;
+  user-select: none;
+  -webkit-user-select: none;
   -webkit-touch-callout: none;
 }
 
@@ -234,12 +236,12 @@
   fill: var(--firouzeh);
 }
 
-/* While held: a big ring around the finger, so the fill stays visible under a thumb. */
+/* While held: a ring just wider than a thumb, so the fill stays visible around it. */
 .pc-halo {
   position: fixed;
   z-index: 25;
-  width: 150px;
-  height: 150px;
+  width: 120px;
+  height: 120px;
   transform: rotate(-90deg);
   pointer-events: none;
   animation: halo-in 160ms var(--ease);

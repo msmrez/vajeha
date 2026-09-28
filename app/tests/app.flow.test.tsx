@@ -56,6 +56,28 @@ describe('onboarding', () => {
     expect(screen.queryByText('Now give each word your voice')).toBeNull()
   })
 
+  test('each setup step has a Back button that keeps what was already entered', async () => {
+    await freshDb()
+    await renderApp()
+    fireEvent.click(await screen.findByRole('radio', { name: 'English' }))
+    fireEvent.click(await screen.findByRole('button', { name: 'Get started' }))
+    fireEvent.change(screen.getByRole('textbox'), { target: { value: 'Sara' } })
+    fireEvent.click(screen.getByRole('button', { name: 'Continue' }))
+    await screen.findByText('For parents')
+    fireEvent.click(screen.getByRole('button', { name: 'Continue' }))
+    await screen.findByText('Choose a parent PIN')
+    await typePin()
+    await screen.findByText('Enter it once more')
+    fireEvent.click(screen.getByRole('button', { name: 'Back' }))
+    await screen.findByText('Choose a parent PIN')
+    fireEvent.click(screen.getByRole('button', { name: 'Back' }))
+    await screen.findByText('For parents')
+    fireEvent.click(screen.getByRole('button', { name: 'Back' }))
+    expect(await screen.findByRole('textbox')).toHaveProperty('value', 'Sara')
+    fireEvent.click(screen.getByRole('button', { name: 'Back' }))
+    await screen.findByRole('button', { name: 'Get started' })
+  })
+
   test('the parent practises the 2-second hold before choosing a PIN', async () => {
     await freshDb()
     await renderApp()

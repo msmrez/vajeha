@@ -1,4 +1,5 @@
-const HALO_SIZE = 150
+/** Side of the ring's box in px; keep in step with .pc-halo in board.css. */
+export const HALO_SIZE = 120
 const EDGE = 8
 
 /**

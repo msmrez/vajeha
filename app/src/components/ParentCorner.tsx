@@ -1,10 +1,11 @@
 import { useEffect, useRef, useState } from 'react'
 import { useI18n } from '../i18n/I18nProvider'
-import { haloPosition } from '../lib/halo'
+import { HALO_SIZE, haloPosition } from '../lib/halo'
 
 const HOLD_MS = 2000
-/** The progress ring is drawn well outside the fingertip (radius 64px) so the parent can watch it fill. */
-const HALO_R = 64
+/** The progress ring is drawn just outside the fingertip (radius 50px) so the parent can watch it fill. */
+const HALO_C = HALO_SIZE / 2
+const HALO_R = 50
 const RING = 2 * Math.PI * HALO_R
 
 /** A quiet dot in the corner. Only a deliberate 2-second hold opens the parent PIN. */
@@ -65,12 +66,12 @@ export function ParentCorner({ onUnlockRequest }: { onUnlockRequest: () => void 
         <circle className="pc-dot" cx="20" cy="20" r="8" />
       </svg>
       {progress > 0 ? (
-        <svg className="pc-halo" viewBox="0 0 150 150" aria-hidden="true" style={halo ?? undefined}>
-          <circle className="pc-track" cx="75" cy="75" r={HALO_R} />
+        <svg className="pc-halo" viewBox={`0 0 ${HALO_SIZE} ${HALO_SIZE}`} aria-hidden="true" style={halo ?? undefined}>
+          <circle className="pc-track" cx={HALO_C} cy={HALO_C} r={HALO_R} />
           <circle
             className="pc-fill"
-            cx="75"
-            cy="75"
+            cx={HALO_C}
+            cy={HALO_C}
             r={HALO_R}
             strokeDasharray={RING}
             strokeDashoffset={RING * (1 - progress)}

@@ -520,6 +520,8 @@ Parent Mode is separate from Child Mode.
 
 Access it by holding a small settings area/button for approximately 2 seconds.
 
+While it is held, a progress ring (about 120px across, just wider than a thumb) fills around the finger. Holding it never selects text or opens the iPhone magnifier.
+
 Then show a simple parent PIN screen.
 
 The child should not accidentally enter Parent Mode.
@@ -772,6 +774,8 @@ Do not collect unnecessary personal information.
 # 23. ONBOARDING
 
 Keep onboarding extremely short.
+
+Every setup step before the board exists (what to start with, the parent corner, choosing and confirming the PIN) has a Back button in the start corner. Going back keeps what the parent already entered.
 
 Screen 1:
 

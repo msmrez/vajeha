@@ -99,6 +99,7 @@ export function Onboarding({ onBoardReady }: { onBoardReady: (useStarter: boolea
         }}
       >
         <div className="onb-scroll">
+          <OnbBack onBack={() => setStep('welcome')} />
           <h1 className="onb-title">{t('onbThingsTitle')}</h1>
           <p className="onb-body">{t('onbThingsBody')}</p>
           <label className="field-label">
@@ -159,18 +160,18 @@ export function Onboarding({ onBoardReady }: { onBoardReady: (useStarter: boolea
   }
 
   if (step === 'corner') {
-    return <CornerIntro onContinue={() => setStep('pin')} />
+    return <CornerIntro onBack={() => setStep('things')} onContinue={() => setStep('pin')} />
   }
 
   if (step === 'pin') {
     return (
       <div className="onb onb-pin">
+        <OnbBack onBack={() => setStep('corner')} />
         <PinPad
           key="first"
           title={t('onbPinTitle')}
           subtitle={t('onbPinBody')}
           error={pinError}
-          onCancel={() => setStep('corner')}
           onComplete={(pin) => {
             setFirstPin(pin)
             setPinError(null)
@@ -184,10 +185,10 @@ export function Onboarding({ onBoardReady }: { onBoardReady: (useStarter: boolea
 
   return (
     <div className="onb onb-pin">
+      <OnbBack onBack={() => setStep('pin')} />
       <PinPad
         key="confirm"
         title={t('onbPinConfirm')}
-        onCancel={() => setStep('pin')}
         onComplete={async (pin) => {
           if (pin !== firstPin) {
             setPinError(t('onbPinMismatch'))
@@ -204,12 +205,13 @@ export function Onboarding({ onBoardReady }: { onBoardReady: (useStarter: boolea
 }
 
 /** Shows the parent the small circle on the child's board, and lets them practise the 2-second hold. */
-function CornerIntro({ onContinue }: { onContinue: () => void }) {
+function CornerIntro({ onBack, onContinue }: { onBack: () => void; onContinue: () => void }) {
   const { t } = useI18n()
   const [practised, setPractised] = useState(false)
   return (
     <div className="onb">
       <div className="onb-scroll">
+        <OnbBack onBack={onBack} />
         <p className="onb-step">{t('onbCornerEyebrow')}</p>
         <h1 className="onb-title">{t('onbCornerTitle')}</h1>
         <p className="onb-body">{t('onbCornerBody')}</p>
@@ -232,6 +234,19 @@ function CornerIntro({ onContinue }: { onContinue: () => void }) {
       </div>
       <button type="button" className="btn btn-primary btn-lg btn-block" onClick={onContinue}>
         {t('onbContinue')}
+      </button>
+    </div>
+  )
+}
+
+/** Returns to the previous setup step; what the parent already entered is kept. */
+function OnbBack({ onBack }: { onBack: () => void }) {
+  const { t } = useI18n()
+  return (
+    <div className="onb-back">
+      <button type="button" className="btn btn-ghost" onClick={onBack}>
+        <Icon name="back" />
+        <span>{t('back')}</span>
       </button>
     </div>
   )

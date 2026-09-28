@@ -374,8 +374,19 @@
 }
 
 .onb-pin {
-  grid-template-rows: 1fr;
+  grid-template-rows: auto 1fr;
   align-items: center;
+}
+
+/* Back to the previous setup step, in the start corner like the parent screens. */
+.onb-back {
+  display: flex;
+  margin-inline-start: -14px;
+  margin-top: -12px;
+}
+
+.onb-pin .onb-back {
+  align-self: start;
 }
 
 /* Phone on its side: tighter hero so the main button is in view without scrolling. */
@@ -410,6 +421,10 @@
 }
 
 .corner-demo {
+  /* A 2-second hold is a long-press: without this iOS selects a nearby emoji and shows its magnifier. */
+  user-select: none;
+  -webkit-user-select: none;
+  -webkit-touch-callout: none;
   display: grid;
   gap: 12px;
   margin-top: 6px;
