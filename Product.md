@@ -305,6 +305,7 @@ Repeated tapping is often real communication ("water, water, water!") or how a c
 * Taps closer together than a double-tap (about 0.3 seconds) count once. This absorbs a bouncing finger or a palm landing on the screen.
 * When several fingers touch the board at once, at most one card speaks, and further touches are ignored until every finger has lifted. In practice phones and tablets treat a palm or overlapping fingers as a gesture rather than a tap, so usually nothing plays.
 * Once a card has finished, the next tap plays it again straight away.
+* A tap that is ignored is gone. It is never saved up to play later, and it is not counted in the usage log. A voice either starts at the tap or not at all; if the phone's sound system is asleep (iPhone after a call, a screen lock or a long pause), the voice still plays straight away instead of coming out late, and a voice that never reports its end is cleared once its length has passed so the card does not stay stuck "speaking".
 
 Optional parent setting: "Wait before the same card plays again" (Off, 1, 3 or 5 seconds; Off by default). The wait counts from when that card stopped speaking. It holds back only that card; other cards still play straight away.
 

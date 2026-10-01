@@ -31,6 +31,45 @@ describe('voice player', () => {
     off()
   })
 
+  test('a sleeping audio clock never holds a voice back to play it later', async () => {
+    await voicePlayer.preload('s', new Blob(['s']))
+    const ctx = (voicePlayer as unknown as { ctx: FakeAudioContext }).ctx
+    ctx.state = 'suspended'
+    ctx.resume = () => new Promise(() => undefined) // iPhone: an interrupted context may never wake
+    const play = window.HTMLMediaElement.prototype.play as unknown as ReturnType<typeof vi.fn>
+    play.mockClear()
+    try {
+      voicePlayer.play('card-s', 's')
+      // Not queued on the sleeping clock: it speaks now through a media element instead.
+      expect(FakeAudioContext.started).toHaveLength(0)
+      expect(play).toHaveBeenCalledTimes(1)
+    } finally {
+      voicePlayer.stop()
+      ctx.state = 'running'
+      ctx.resume = () => Promise.resolve()
+    }
+  })
+
+  test('a voice that never reports its end is cleared once its length has passed', async () => {
+    vi.useFakeTimers()
+    try {
+      await voicePlayer.preload('w', new Blob(['w']))
+      const heard: (string | null)[] = []
+      const off = voicePlayer.subscribe((k) => heard.push(k))
+      voicePlayer.play('card-w', 'w')
+      vi.advanceTimersByTime(900)
+      expect(voicePlayer.playingKey()).toBe('card-w')
+      vi.advanceTimersByTime(2000)
+      expect(voicePlayer.playingKey()).toBeNull()
+      // It is stopped, so it can never start late either.
+      expect(FakeAudioContext.stopped).toHaveLength(1)
+      expect(heard).toEqual(['card-w', null])
+      off()
+    } finally {
+      vi.useRealTimers()
+    }
+  })
+
   test('unknown recordings do nothing; forget removes cached ones', async () => {
     voicePlayer.play('nobody', 'missing')
     expect(FakeAudioContext.started).toHaveLength(0)
