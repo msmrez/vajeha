@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState, useSyncExternalStore, type CSSProperties } from 'react'
+import { startPendingPress, type PendingPress } from '../audio/pendingPress'
 import { voicePlayer } from '../audio/player'
 import { createTapGuard, type TapGuard } from '../audio/tapGuard'
 import { getMedia } from '../data/repo'
@@ -7,6 +8,7 @@ import { useI18n } from '../i18n/I18nProvider'
 import { useStore } from '../state/AppStore'
 import { CardFace } from './CardFace'
 import { displayLabel } from '../data/labels'
+import { scrolledRecently } from '../lib/scrollGuard'
 import { ParentCorner } from './ParentCorner'
 
 /** Preload every recording of the current language so taps never wait. */
@@ -74,25 +76,62 @@ export function ChildBoard({ onOpenParent, onAddFirstCard }: ChildBoardProps) {
   // Stop any voice when leaving the board, switching boards or switching language.
   useEffect(() => () => voicePlayer.stop(), [lang, activeBoard?.id])
 
+  // A touch that has landed but may still turn into a scroll (see pendingPress).
+  const pendingPress = useRef<PendingPress | null>(null)
+  useEffect(() => () => pendingPress.current?.abandon(), [])
+
   // Each tap gets a number; a slow (not yet preloaded) tap must never cut off a newer one.
   const tapSeq = useRef(0)
   // The card that already spoke when the finger landed, so its click (on lift) doesn't count twice.
   const spokeOnPress = useRef<string | null>(null)
+  // The card whose touch turned out to be a scroll, so a click that still follows it stays quiet.
+  const scrollTouch = useRef<string | null>(null)
 
   /** PRESS → VOICE: speak as the finger lands, when the voice can start instantly (see canPlayOnPress). */
-  const handlePress = (card: Card, pointerId: number) => {
+  const handlePress = (card: Card, e: React.PointerEvent) => {
     // Before accept(), so a second finger (a palm) is seen by the guard.
-    guard.fingerDown(pointerId)
+    guard.fingerDown(e.pointerId)
+    pendingPress.current?.abandon()
+    pendingPress.current = null
     spokeOnPress.current = null
+    scrollTouch.current = null
+    const isTouch = e.pointerType === 'touch'
+    // A finger landing while the board is still scrolling is "stop", not a press.
+    if (isTouch && scrolledRecently()) {
+      scrollTouch.current = card.id
+      return
+    }
     if (settings.speakOn !== 'press') return
     const audioId = card.content[lang].audioId
     if (!audioId || !voicePlayer.canPlayOnPress(audioId)) return
-    spokeOnPress.current = card.id
-    void handleTap(card)
+    if (!isTouch) {
+      // A mouse or pen is never the start of a scroll: speak at once.
+      spokeOnPress.current = card.id
+      void handleTap(card)
+      return
+    }
+    // A finger might be about to scroll: speak only if it stays put for a moment.
+    pendingPress.current = startPendingPress({
+      pointerId: e.pointerId,
+      x: e.clientX,
+      y: e.clientY,
+      onHold: () => {
+        spokeOnPress.current = card.id
+        void handleTap(card)
+      },
+      onEnd: (end) => {
+        // 'lifted' is a clean tap: its click speaks. 'scrolled' is a scroll or slide: nothing does.
+        if (end === 'scrolled') scrollTouch.current = card.id
+      },
+    })
   }
 
   const handleClick = (card: Card, e: React.MouseEvent) => {
     // A keyboard or switch "click" has detail 0 and always speaks.
+    if (e.detail !== 0 && scrollTouch.current === card.id) {
+      scrollTouch.current = null
+      return
+    }
     if (e.detail !== 0 && spokeOnPress.current === card.id) {
       spokeOnPress.current = null
       return
@@ -192,7 +231,7 @@ export function ChildBoard({ onOpenParent, onAddFirstCard }: ChildBoardProps) {
               data-span={spanOf(card, settings.columns)}
               data-playing={playing === card.id || undefined}
               aria-label={label.text || t('cardNumber', { n: num(index + 1) })}
-              onPointerDown={(e) => handlePress(card, e.pointerId)}
+              onPointerDown={(e) => handlePress(card, e)}
               onClick={(e) => handleClick(card, e)}
               onContextMenu={(e) => e.preventDefault()}
             >

@@ -317,6 +317,8 @@ PRESS → VOICE
 
 By default a card speaks the moment the finger lands. (On iPhone a touch landing does not count as the tap that unlocks sound, so the very first tap after opening the app, or a voice that is not loaded yet, speaks when the finger lifts instead.) Parent setting "A card speaks": When touched (default) / When released. "When released" is for a board that scrolls or a child who slides a finger across the cards. Keyboard and switch access always work.
 
+Scrolling must never speak a card. A child scrolls a long board with a finger that lands on cards, so a *touch* does not speak the instant it lands: it speaks after the finger has stayed put for a moment (about 0.09 seconds, still feels like a button). If the finger slides more than a few millimetres, the page scrolls, or the phone takes the touch over for scrolling, nothing speaks, and the click that may follow stays quiet too. A finger put down while the board is still coasting only stops it and does not speak. A quick tap lifted before that moment still speaks, from its lift. A mouse, pen or keyboard is never a scroll, so they speak at once.
+
 ---
 
 # 9. STABLE CARD POSITIONS
