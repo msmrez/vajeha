@@ -9,6 +9,8 @@ import { setAudioSession } from './session'
 
 /** Extra time past a voice's length before it is treated as finished even if no "ended" came. */
 const END_GRACE_MS = 1000
+/** Longest a voice can be (the recorder's 30 s cap): the backup stop when the length is unknown. */
+const MAX_VOICE_MS = 30_000
 
 type Listener = (playingKey: string | null) => void
 
@@ -113,8 +115,11 @@ class VoicePlayer {
     this.blobs.delete(audioId)
   }
 
-  /** Must be called from a user gesture (tap). `key` identifies who is speaking, e.g. a card id. */
-  play(key: string, audioId: string, blob?: Blob): void {
+  /**
+   * Must be called from a user gesture (tap). `key` identifies who is speaking, e.g. a card id.
+   * Resolves true once sound has really started, false if there was nothing to play or it failed.
+   */
+  play(key: string, audioId: string, blob?: Blob): Promise<boolean> {
     this.stop()
     if (blob) this.blobs.set(audioId, blob)
     const ctx = this.context()
@@ -127,12 +132,12 @@ class VoicePlayer {
     const clockAsleep = ctx?.state !== 'running'
     if (ctx && buffer && !(clockAsleep && source)) {
       this.playBuffer(ctx, key, buffer)
-      return
+      return Promise.resolve(true)
     }
-    if (source) {
-      this.playElement(key, source)
-      void this.preload(audioId, source)
-    }
+    if (!source) return Promise.resolve(false)
+    const started = this.playElement(key, source)
+    void this.preload(audioId, source)
+    return started
   }
 
   private playBuffer(ctx: AudioContext, key: string, buffer: AudioBuffer) {
@@ -161,12 +166,15 @@ class VoicePlayer {
     this.emit(key)
   }
 
-  private playElement(key: string, blob: Blob) {
+  private playElement(key: string, blob: Blob): Promise<boolean> {
     const url = URL.createObjectURL(blob)
     const audio = new Audio(url)
-    let watchdog = 0
+    // Recordings often report no length (Infinity) or never load their details, so the backup stop
+    // starts now at the longest possible voice and is shortened once a real length is known.
+    let watchdog = window.setTimeout(() => this.finish(playing), MAX_VOICE_MS + END_GRACE_MS)
     audio.onloadedmetadata = () => {
       if (Number.isFinite(audio.duration)) {
+        window.clearTimeout(watchdog)
         watchdog = window.setTimeout(() => this.finish(playing), audio.duration * 1000 + END_GRACE_MS)
       }
     }
@@ -182,11 +190,16 @@ class VoicePlayer {
     audio.onended = () => this.finish(playing)
     audio.onerror = () => this.finish(playing)
     this.current = playing
-    audio.play().catch((error: unknown) => {
-      console.warn('[vajeha] playback failed', error)
-      this.finish(playing)
-    })
+    const started = audio.play().then(
+      () => true,
+      (error: unknown) => {
+        console.warn('[vajeha] playback failed', error)
+        this.finish(playing)
+        return false
+      },
+    )
     this.emit(key)
+    return started
   }
 
   private finish(playing: Playing) {

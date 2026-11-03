@@ -1,5 +1,5 @@
 import { act, cleanup, fireEvent, screen, waitFor, within } from '@testing-library/react'
-import { afterEach, beforeEach, describe, expect, test } from 'vitest'
+import { afterEach, beforeEach, describe, expect, test, vi } from 'vitest'
 import * as repo from '../src/data/repo'
 import { holdCorner, openParent, renderApp, seedFamily, typePin } from './helpers'
 
@@ -143,7 +143,33 @@ describe('card editor', () => {
     fireEvent.click(within(dialog).getByRole('button', { name: 'Save card' }))
     await screen.findByText('Write the English word for this card first.')
     expect(screen.getByRole('heading', { name: 'New card' })).toBeTruthy()
+    // Save points to the empty word once the dialog has let go of focus.
+    await waitFor(() => expect(document.activeElement).toBe(document.querySelector('.lang-panel[data-lang="en"] input')))
     expect(await repo.listCards()).toHaveLength(0)
+  }, 30000)
+
+  test('parent mode locks after a quiet while, but never while a card has unsaved changes', async () => {
+    await seedFamily()
+    await renderApp()
+    await openParent()
+    fireEvent.click(screen.getAllByRole('button', { name: /Water/ })[0])
+    await screen.findByText('Edit card')
+    vi.useFakeTimers({ shouldAdvanceTime: true })
+    try {
+      fireEvent.change(document.querySelector('input[lang="en"]')!, { target: { value: 'Juice' } })
+      await act(async () => {
+        vi.advanceTimersByTime(6 * 60 * 1000)
+      })
+      expect(screen.getByText('Edit card')).toBeTruthy()
+      // Back to no changes: the lock runs again.
+      fireEvent.change(document.querySelector('input[lang="en"]')!, { target: { value: 'Water' } })
+      await act(async () => {
+        vi.advanceTimersByTime(6 * 60 * 1000)
+      })
+      expect(screen.queryByText('Edit card')).toBeNull()
+    } finally {
+      vi.useRealTimers()
+    }
   }, 30000)
 
   test('move later, hide and delete a card', async () => {

@@ -48,10 +48,19 @@ function useTapGuard(): TapGuard {
     const up = (e: PointerEvent) => guard.fingerUp(e.pointerId)
     window.addEventListener('pointerup', up)
     window.addEventListener('pointercancel', up)
+    // A lift lost while the app was hidden would otherwise make every later tap look like a palm.
+    const release = () => guard.releaseFingers()
+    const hidden = () => document.visibilityState === 'hidden' && release()
+    window.addEventListener('blur', release)
+    window.addEventListener('pagehide', release)
+    document.addEventListener('visibilitychange', hidden)
     return () => {
       off()
       window.removeEventListener('pointerup', up)
       window.removeEventListener('pointercancel', up)
+      window.removeEventListener('blur', release)
+      window.removeEventListener('pagehide', release)
+      document.removeEventListener('visibilitychange', hidden)
     }
   }, [guard])
   return guard
@@ -151,15 +160,13 @@ export function ChildBoard({ onOpenParent, onAddFirstCard }: ChildBoardProps) {
     // Counted only once the voice has started (a card without a voice, or a tap overtaken by a
     // newer one, is not counted), and after it starts, so the usage log never delays it.
     if (voicePlayer.isReady(audioId)) {
-      voicePlayer.play(card.id, audioId)
-      store.logTap(card, lang)
+      void voicePlayer.play(card.id, audioId).then((started) => started && store.logTap(card, lang))
       return
     }
     // Not preloaded yet (e.g. recorded moments ago): read it from the device and play.
     const record = await getMedia(audioId)
     if (record && tap === tapSeq.current) {
-      voicePlayer.play(card.id, audioId, record.blob)
-      store.logTap(card, lang)
+      void voicePlayer.play(card.id, audioId, record.blob).then((started) => started && store.logTap(card, lang))
     }
   }
 

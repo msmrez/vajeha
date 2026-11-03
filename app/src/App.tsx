@@ -4,6 +4,7 @@ import { I18nProvider, useI18n } from './i18n/I18nProvider'
 import { AppStoreProvider, useStore } from './state/AppStore'
 import { voicePlayer } from './audio/player'
 import { setUpdateSafe } from './pwa'
+import { requestPersistentStorage } from './data/repo'
 import { CardEditor } from './components/CardEditor'
 import { ChildBoard } from './components/ChildBoard'
 import { Onboarding } from './components/Onboarding'
@@ -61,10 +62,17 @@ function Shell() {
   const [showTip, setShowTip] = useState(false)
   const inParent = view.name === 'parent' || view.name === 'settings' || view.name === 'usage' || view.name === 'editor'
   const lock = useCallback(() => setView({ name: 'child' }), [])
-  useIdleLock(inParent && store.settings.onboarded, lock)
+  // An unsaved card would be lost by locking, so the lock waits until it is saved or discarded.
+  const [editorDirty, setEditorDirty] = useState(false)
+  useIdleLock(inParent && store.settings.onboarded && !(view.name === 'editor' && editorDirty), lock)
   // A new version may take over only while the child's board is showing (never mid-edit or during setup).
   const updateSafe = store.ready && store.settings.onboarded && view.name === 'child'
   useEffect(() => setUpdateSafe(updateSafe), [updateSafe])
+  // Asked again each time Parent Mode opens: browsers often refuse until the app is installed or used a
+  // lot, and Firefox may show a prompt, which the parent should see, never the child.
+  useEffect(() => {
+    if (view.name === 'parent') void requestPersistentStorage()
+  }, [view.name])
 
   if (!store.ready) return <div className="boot" aria-busy="true" />
 
@@ -137,6 +145,7 @@ function Shell() {
           card={view.card}
           boardId={boardId}
           onClose={() => setView({ name: 'parent' })}
+          onDirtyChange={setEditorDirty}
         />
       ) : null}
 

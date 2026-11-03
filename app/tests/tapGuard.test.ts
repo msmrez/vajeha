@@ -63,6 +63,19 @@ describe('tap guard', () => {
     expect(guard.accept('food', 0)).toBe(true)
   })
 
+  test('a lift lost while the app was hidden does not silence later taps', () => {
+    const { guard, advance } = setup()
+    guard.fingerDown(1) // its lift never arrives
+    guard.releaseFingers()
+    guard.fingerDown(2)
+    guard.fingerUp(2)
+    expect(guard.accept('water', 0)).toBe(true)
+    advance(DOUBLE_TAP_MS)
+    guard.fingerDown(3)
+    guard.fingerUp(3)
+    expect(guard.accept('mom', 0)).toBe(true)
+  })
+
   test('single-finger taps in a row are not treated as one gesture', () => {
     const { guard, advance } = setup()
     guard.fingerDown(1)

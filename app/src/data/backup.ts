@@ -43,10 +43,15 @@ export async function exportBackup(): Promise<Blob> {
 
 const isObject = (v: unknown): v is Record<string, unknown> => typeof v === 'object' && v !== null
 
+const isOptionalId = (v: unknown) => v === undefined || v === null || typeof v === 'string'
+
+/** The board reads these on every render, so a file missing them must not replace a working board. */
+const isLocalized = (v: unknown) => isObject(v) && typeof v.label === 'string' && isOptionalId(v.audioId)
+
 function isCard(v: unknown): v is Card {
   if (!isObject(v) || typeof v.id !== 'string' || typeof v.boardId !== 'string' || typeof v.order !== 'number') return false
   const content = v.content
-  return isObject(content) && isObject(content.en) && isObject(content.fa)
+  return isObject(content) && isLocalized(content.en) && isLocalized(content.fa) && isOptionalId(v.imageId)
 }
 
 function isBoard(v: unknown): v is Board {

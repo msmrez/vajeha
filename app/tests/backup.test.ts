@@ -32,6 +32,14 @@ describe('backup round trip', () => {
     expect((await repo.loadSettings()).onboarded).toBe(true)
   })
 
+  test('a file with a card missing its word is refused and the board stays as it was', async () => {
+    await seedFamily()
+    const parsed = JSON.parse(await (await exportBackup()).text())
+    parsed.cards[0].content.fa = {}
+    await expect(importBackup(new Blob([JSON.stringify(parsed)]))).rejects.toThrow()
+    expect(await repo.listCards()).toHaveLength(12)
+  })
+
   test('base64 helpers are lossless for binary data', async () => {
     const bytes = new Uint8Array([0, 255, 1, 128, 64])
     const b64 = await blobToBase64(new Blob([bytes]))

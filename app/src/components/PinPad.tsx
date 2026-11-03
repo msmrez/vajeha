@@ -27,14 +27,20 @@ export function PinPad({ title, subtitle, error, onComplete, onCancel, footer }:
     setPin(next)
     if (next.length === PIN_LENGTH) {
       setBusy(true)
-      void Promise.resolve(onComplete(next)).then((ok) => {
-        setBusy(false)
-        if (!ok) {
-          setShake(true)
-          window.setTimeout(() => setShake(false), 420)
-        }
-        setPin('')
-      })
+      // A check that throws counts as a wrong PIN, so the pad never stays frozen. (The executor runs now.)
+      void new Promise<boolean>((resolve) => resolve(onComplete(next)))
+        .catch((error: unknown) => {
+          console.warn('[vajeha] PIN check failed', error)
+          return false
+        })
+        .then((ok) => {
+          setBusy(false)
+          if (!ok) {
+            setShake(true)
+            window.setTimeout(() => setShake(false), 420)
+          }
+          setPin('')
+        })
     }
   }
 

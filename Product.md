@@ -533,6 +533,8 @@ The PIN dots fill from left to right in both languages, matching the keypad and 
 
 The child should not accidentally enter Parent Mode.
 
+Parent Mode locks itself again after 5 quiet minutes and returns to the child's board. While the card editor has unsaved changes the lock waits, so an interrupted parent never loses a photo or recording.
+
 Parent Mode should provide:
 
 * Child profile

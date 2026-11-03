@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
 import { useI18n } from '../i18n/I18nProvider'
+import { useModal } from '../lib/modal'
 import { useBlobUrl } from '../state/media'
 import { clampCrop, coverSize, loadImage, renderCrop, type CropState } from '../lib/image'
 
@@ -15,6 +16,16 @@ const START: CropState = { zoom: 1, x: 0, y: 0 }
 export function PhotoCropper({ file, onDone, onCancel }: PhotoCropperProps) {
   const { t } = useI18n()
   const displayUrl = useBlobUrl(file)
+  const dialog = useModal<HTMLDivElement>()
+  const cancel = useRef(onCancel)
+  useEffect(() => {
+    cancel.current = onCancel
+  })
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => e.key === 'Escape' && cancel.current()
+    window.addEventListener('keydown', onKey)
+    return () => window.removeEventListener('keydown', onKey)
+  }, [])
   const [img, setImg] = useState<HTMLImageElement | null>(null)
   const [crop, setCrop] = useState<CropState>(START)
   const [failed, setFailed] = useState(false)
@@ -85,7 +96,7 @@ export function PhotoCropper({ file, onDone, onCancel }: PhotoCropperProps) {
   const size = img ? coverSize(img.naturalWidth, img.naturalHeight, crop.zoom) : { w: 1, h: 1 }
 
   return (
-    <div className="overlay" role="dialog" aria-modal="true" aria-labelledby="crop-title">
+    <div ref={dialog} className="overlay" role="dialog" aria-modal="true" aria-labelledby="crop-title">
       <div className="panel crop-panel">
         <h2 id="crop-title">{t('cropTitle')}</h2>
         <div

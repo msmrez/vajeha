@@ -70,6 +70,33 @@ describe('voice player', () => {
     }
   })
 
+  test('a voice played without a known length is still cleared after the longest possible voice', async () => {
+    const ctx = (voicePlayer as unknown as { ctx: FakeAudioContext }).ctx
+    ctx.state = 'suspended'
+    ctx.resume = () => new Promise(() => undefined)
+    vi.useFakeTimers()
+    try {
+      // A media element whose length is never reported (Chrome recordings say Infinity) and never ends.
+      voicePlayer.play('card-n', 'n', new Blob(['n']))
+      vi.advanceTimersByTime(29_000)
+      expect(voicePlayer.playingKey()).toBe('card-n')
+      vi.advanceTimersByTime(3_000)
+      expect(voicePlayer.playingKey()).toBeNull()
+    } finally {
+      vi.useRealTimers()
+      voicePlayer.stop()
+      ctx.state = 'running'
+      ctx.resume = () => Promise.resolve()
+    }
+  })
+
+  test('play reports whether sound really started', async () => {
+    expect(await voicePlayer.play('nobody', 'missing')).toBe(false)
+    await voicePlayer.preload('ok', new Blob(['ok']))
+    expect(await voicePlayer.play('card-ok', 'ok')).toBe(true)
+    voicePlayer.stop()
+  })
+
   test('unknown recordings do nothing; forget removes cached ones', async () => {
     voicePlayer.play('nobody', 'missing')
     expect(FakeAudioContext.started).toHaveLength(0)

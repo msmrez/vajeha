@@ -129,7 +129,12 @@ export function Onboarding({ onBoardReady }: { onBoardReady: () => void }) {
   if (step === 'pin') {
     return (
       <div className="onb onb-pin">
-        <OnbBack onBack={() => setStep('corner')} />
+        <OnbBack
+          onBack={() => {
+            setPinError(null)
+            setStep('corner')
+          }}
+        />
         <PinPad
           key="first"
           title={t('onbPinTitle')}

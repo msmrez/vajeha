@@ -269,7 +269,7 @@ export function SettingsScreen({ onBack }: { onBack: () => void }) {
       </section>
 
       <p className="privacy">{t('privacy')}</p>
-      <p className="app-version">{t('appVersion', { v: __APP_VERSION__ })}</p>
+      <p className="app-version">{t('appVersion', { v: localizeDigits(__APP_VERSION__, lang) })}</p>
 
       {notice ? (
         <div className="toast" role="status">

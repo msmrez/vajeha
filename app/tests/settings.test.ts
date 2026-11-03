@@ -37,6 +37,14 @@ describe('settings normalisation', () => {
     expect(s.showLabels).toBe(true)
   })
 
+  test('an unknown language or a non-text name falls back instead of breaking the board', () => {
+    const s = normalizeSettings({ language: 'de', childName: 42, onboarded: true })
+    expect(s.language).toBe(DEFAULT_SETTINGS.language)
+    expect(s.childName).toBe('')
+    expect(s.onboarded).toBe(true)
+    expect(normalizeSettings({ language: 'en' }).language).toBe('en')
+  })
+
   test('repeat wait defaults to off and only accepts the offered choices', () => {
     expect(normalizeSettings({}).repeatWait).toBe(0)
     expect(normalizeSettings({ repeatWait: 3 }).repeatWait).toBe(3)

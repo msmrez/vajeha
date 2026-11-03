@@ -22,6 +22,8 @@ export interface TapGuard {
   readonly playingChanged: (cardId: string | null) => void
   readonly fingerDown: (pointerId: number) => void
   readonly fingerUp: (pointerId: number) => void
+  /** Forget every finger, e.g. when the app is hidden mid-touch and their lifts never arrive. */
+  readonly releaseFingers: () => void
 }
 
 export function createTapGuard({ now = () => performance.now() }: TapGuardOptions = {}): TapGuard {
@@ -64,6 +66,9 @@ export function createTapGuard({ now = () => performance.now() }: TapGuardOption
     },
     fingerUp(pointerId) {
       fingers.delete(pointerId)
+    },
+    releaseFingers() {
+      fingers.clear()
     },
   }
 }

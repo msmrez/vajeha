@@ -18,15 +18,20 @@ interface ConfirmDialogProps {
 export function ConfirmDialog({ title, body, actions, onDismiss }: ConfirmDialogProps) {
   const dialog = useModal<HTMLDivElement>()
   const firstButton = useRef<HTMLButtonElement>(null)
+  // Callers pass a new onDismiss on every render; reading it through a ref keeps focus where the parent put it.
+  const dismiss = useRef(onDismiss)
+  useEffect(() => {
+    dismiss.current = onDismiss
+  })
 
   useEffect(() => {
     firstButton.current?.focus()
     const onKey = (e: KeyboardEvent) => {
-      if (e.key === 'Escape') onDismiss()
+      if (e.key === 'Escape') dismiss.current()
     }
     window.addEventListener('keydown', onKey)
     return () => window.removeEventListener('keydown', onKey)
-  }, [onDismiss])
+  }, [])
 
   return (
     <div

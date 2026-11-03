@@ -1,9 +1,11 @@
 import {
   COLUMN_CHOICES,
   DEFAULT_SETTINGS,
+  LANGS,
   REPEAT_WAIT_CHOICES,
   SPEAK_ON_CHOICES,
   type Columns,
+  type Lang,
   type RepeatWait,
   type SpeakOn,
   type Settings,
@@ -41,5 +43,8 @@ export function normalizeSettings(stored: Record<string, unknown>): Settings {
     columns: pickColumns(stored),
     repeatWait: pickRepeatWait(stored),
     speakOn: pickSpeakOn(stored),
+    // Every card and string is looked up by these, so an unknown value (e.g. from an edited backup) would crash the board.
+    language: LANGS.includes(stored.language as Lang) ? (stored.language as Lang) : DEFAULT_SETTINGS.language,
+    childName: typeof stored.childName === 'string' ? stored.childName : DEFAULT_SETTINGS.childName,
   }
 }

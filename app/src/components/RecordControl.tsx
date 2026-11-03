@@ -112,7 +112,7 @@ export function RecordControl({ playKey, value, onRecorded, onRemove }: RecordCo
           {...holdHandlers}
         >
           {recording ? <span className="rec-dot" aria-hidden="true" /> : <Icon name="redo" />}
-          <span>{recording ? formatDuration(recorder.elapsed, lang) : t('recordAgain')}</span>
+          <span>{recording ? formatDuration(recorder.elapsed, lang) : starting ? t('recStarting') : t('recordAgain')}</span>
         </button>
         <button type="button" className="icon-btn" onClick={onRemove} aria-label={t('removeRecording')}>
           <Icon name="trash" />
@@ -120,7 +120,7 @@ export function RecordControl({ playKey, value, onRecorded, onRemove }: RecordCo
         {errorText ? (
           <p className="rec-error">{errorText}</p>
         ) : (
-          <p className="rec-tip">{recording ? recordingLabel : t('holdOrTap')}</p>
+          <p className="rec-tip">{recording ? recordingLabel : starting ? t('recStarting') : t('holdOrTap')}</p>
         )}
       </div>
     )

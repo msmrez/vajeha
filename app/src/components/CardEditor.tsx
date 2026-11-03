@@ -1,4 +1,4 @@
-import { useRef, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { voicePlayer } from '../audio/player'
 import {
   draftFromCard,
@@ -27,6 +27,8 @@ interface CardEditorProps {
   readonly onClose: () => void
   readonly onSaved?: (card: Card) => void
   readonly closeLabel?: string
+  /** Told whether there are unsaved changes, so the parent-mode idle lock never throws them away. */
+  readonly onDirtyChange?: (dirty: boolean) => void
 }
 
 const SIZE_NAMES = { 1: 'size1', 2: 'size2', 3: 'size3' } as const
@@ -75,7 +77,7 @@ function SizeControl({ value, onChange }: { value: CardSize; onChange: (size: Ca
   )
 }
 
-export function CardEditor({ card, boardId, title, onClose, onSaved, closeLabel }: CardEditorProps) {
+export function CardEditor({ card, boardId, title, onClose, onSaved, closeLabel, onDirtyChange }: CardEditorProps) {
   const { t, lang } = useI18n()
   const store = useStore()
   const [draft, setDraft] = useState<CardDraft>(() => draftFromCard(card, boardId))
@@ -87,6 +89,17 @@ export function CardEditor({ card, boardId, title, onClose, onSaved, closeLabel 
   const [missingLabel, setMissingLabel] = useState(false)
   const cameraInput = useRef<HTMLInputElement>(null)
   const libraryInput = useRef<HTMLInputElement>(null)
+  // Bumped to move focus to the empty word, after any open dialog has closed and let go of focus.
+  const [focusWord, setFocusWord] = useState(0)
+  const dirty = isDraftDirty(draft)
+
+  useEffect(() => {
+    onDirtyChange?.(dirty)
+  }, [dirty, onDirtyChange])
+  useEffect(() => () => onDirtyChange?.(false), [onDirtyChange])
+  useEffect(() => {
+    if (focusWord) document.querySelector<HTMLInputElement>(`.lang-panel[data-lang="${lang}"] input`)?.focus()
+  }, [focusWord, lang])
 
   // The parent's own language first; the other follows.
   const order: Lang[] = lang === 'fa' ? ['fa', 'en'] : ['en', 'fa']
@@ -105,7 +118,7 @@ export function CardEditor({ card, boardId, title, onClose, onSaved, closeLabel 
     if (!isDraftSavable(draft, lang)) {
       setError(t('needLabel'))
       setMissingLabel(true)
-      document.querySelector<HTMLInputElement>(`.lang-panel[data-lang="${lang}"] input`)?.focus()
+      setFocusWord((n) => n + 1)
       return
     }
     setSaving(true)

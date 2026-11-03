@@ -85,7 +85,7 @@ export function summarizeUsage(taps: readonly TapEvent[], range: UsageRange, now
   const starts: number[] = []
   if (range === 'all') {
     const last = startOfMonth(now)
-    const first = inRange.length ? startOfMonth(Math.min(...inRange.map((t) => t.at))) : last
+    const first = inRange.length ? startOfMonth(inRange.reduce((min, t) => Math.min(min, t.at), Infinity)) : last
     for (let m = first; m <= last; m = addMonths(m, 1)) starts.push(m)
   } else {
     for (let i = 0; i < DAYS[range]; i++) starts.push(addDays(from, i))
