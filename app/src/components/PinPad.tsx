@@ -68,11 +68,15 @@ export function PinPad({ title, subtitle, error, onComplete, onCancel, footer }:
       <h2 className="pin-title">{title}</h2>
       {subtitle ? <p className="pin-sub">{subtitle}</p> : null}
       {/* Dots fill left to right in both languages, like the keypad and the digits themselves. */}
-      <div className="pin-dots" dir="ltr" data-shake={shake || undefined} aria-live="polite">
+      <div className="pin-dots" dir="ltr" data-shake={shake || undefined} aria-hidden="true">
         {Array.from({ length: PIN_LENGTH }, (_, i) => (
           <span key={i} data-on={i < pin.length || undefined} />
         ))}
       </div>
+      {/* The dots say nothing to a screen reader, so it hears how many digits are in instead. */}
+      <p className="sr-only" aria-live="polite">
+        {t('pinProgress', { n: num(pin.length), total: num(PIN_LENGTH) })}
+      </p>
       <p className="pin-error" role="alert">
         {error ?? ' '}
       </p>

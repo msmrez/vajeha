@@ -165,9 +165,14 @@ export function CardEditor({ card, boardId, title, onClose, onSaved, closeLabel,
   return (
     <div className="editor" role="dialog" aria-modal="true" aria-labelledby="editor-title">
       <header className="editor-top">
-        <button type="button" className="icon-btn" onClick={close} aria-label={closeLabel ?? t('back')}>
-          <Icon name="back" />
-        </button>
+        {/* During setup, leaving is "Skip for now", shown in words below Save: an arrow here looked like "back to the PIN". */}
+        {closeLabel ? (
+          <span />
+        ) : (
+          <button type="button" className="icon-btn" onClick={close} aria-label={t('back')}>
+            <Icon name="back" />
+          </button>
+        )}
         <h1 id="editor-title">{title ?? (card ? t('editCard') : t('newCard'))}</h1>
         <span />
       </header>
@@ -348,6 +353,11 @@ export function CardEditor({ card, boardId, title, onClose, onSaved, closeLabel,
         <button type="button" className="btn btn-primary btn-lg btn-block" onClick={() => void save()} disabled={saving}>
           {saving ? t('saving') : t('save')}
         </button>
+        {closeLabel ? (
+          <button type="button" className="btn btn-ghost" onClick={close}>
+            {closeLabel}
+          </button>
+        ) : null}
       </footer>
 
       {askSave ? (

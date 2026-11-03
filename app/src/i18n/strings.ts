@@ -58,6 +58,7 @@ const en = {
   // pin
   pinTitle: 'Parent PIN',
   pinWrong: 'That PIN is not right.',
+  pinProgress: '{n} of {total} digits entered',
   pinForgot: 'Forgot PIN?',
   pinResetTitle: 'Reset the parent PIN',
   pinResetBody: 'Your cards stay as they are. Type RESET to choose a new PIN.',
@@ -287,6 +288,7 @@ const fa: Record<StringKey, string> = {
 
   pinTitle: 'رمز والدین',
   pinWrong: 'رمز درست نیست.',
+  pinProgress: '{n} رقم از {total} رقم وارد شد',
   pinForgot: 'رمز را فراموش کرده‌اید؟',
   pinResetTitle: 'تغییر رمز والدین',
   pinResetBody: 'کارت‌ها سر جایشان می‌مانند. برای انتخاب رمز جدید، کلمهٔ «بازنشانی» را بنویسید.',
