@@ -662,32 +662,13 @@ If only one board exists, the child should not need to think about boards.
 
 # 18. STARTER BOARD
 
-When a parent creates a child, offer a starter board with practical examples.
+Every new child starts with an empty board. There are no example cards: the parent builds the board from the start, with the child's own photos and their own voice, beginning with the first card during setup (see Onboarding).
 
-Examples:
+Why: twelve examples meant twelve photos and twelve recordings to replace before the board was really the child's, which made the first run feel like a lot of work. If first-word ideas are ever offered, they are suggestions only, never cards created for the parent.
 
-Water / آب
-Food / غذا
-Bathroom / دستشویی
-Mom / مامان
-Dad / بابا
-Help / کمک
-Yes / بله
-No / نه
-Stop / بس کن
-More / بیشتر
-Outside / بیرون
-Play / بازی
+(A setup started before this change, with example cards already created, still resumes at "Now give each word your voice" for the words that have no voice.)
 
-(The app uses the everyday forms آره for Yes and بسه for Stop.)
-
-These should be examples/templates.
-
-Parents should be able to replace them with the child's actual photographs and recordings.
-
-The examples start without voices, so right after setup the parent records them one word at a time (see Onboarding). Words skipped there show "No voice yet" in Parent Mode.
-
-Do not assume the starter vocabulary is appropriate for every child.
+Do not assume any vocabulary is appropriate for every child.
 
 ---
 
@@ -782,7 +763,7 @@ Do not collect unnecessary personal information.
 
 Keep onboarding extremely short.
 
-Every setup step before the board exists (what to start with, the parent corner, choosing and confirming the PIN) has a Back button in the start corner. Going back keeps what the parent already entered.
+Every setup step before the board exists (the child's name, the parent corner, choosing and confirming the PIN) has a Back button in the start corner. Going back keeps what the parent already entered.
 
 Screen 1:
 
@@ -810,7 +791,7 @@ Screen 3:
 
 Create the first card.
 
-When the parent chose to start with the example words, this step is instead "Now give each word your voice": one example card at a time, with a hold-to-record button, "Next word" (or "Skip this word") and "Finish later". It ends with one tip: tap the cards yourself while you talk with your child (that is how children learn to use them). Reopening the app during this step resumes with the words that still have no voice.
+The board always starts empty, so setup always ends here, on the first card. "Skip for now" opens the empty board with an "Add card" button.
 
 Screen 4:
 

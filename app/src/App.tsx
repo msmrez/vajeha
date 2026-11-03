@@ -70,7 +70,7 @@ function Shell() {
 
   const boardId = store.activeBoard?.id ?? null
 
-  // Onboarding: welcome → start → PIN → voices for the example words (or the first card) → board.
+  // Onboarding: welcome → start → PIN → first card → board. Every new board starts empty.
   if (!store.settings.onboarded) {
     // A board already exists if the app was closed right after the PIN step.
     if ((view.name === 'editor' || store.boards.length > 0) && boardId) {
@@ -79,7 +79,7 @@ function Shell() {
         setShowTip(true)
         setView({ name: 'child' })
       }
-      // Started with examples: record them, so the child's first taps are heard.
+      // Only a setup from before example words were removed can resume here with cards: let it record them.
       if (store.cardsOf(boardId).length > 0) return <StarterVoices boardId={boardId} onDone={finish} />
       return (
         <CardEditor

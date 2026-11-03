@@ -12,13 +12,12 @@ import { Segmented } from './Segmented'
 
 type Step = 'welcome' | 'things' | 'corner' | 'pin' | 'confirm'
 
-/** Welcome → what to start with → how to open parent mode → parent PIN. Then the first card, then the board. */
-export function Onboarding({ onBoardReady }: { onBoardReady: (useStarter: boolean) => void }) {
+/** Welcome → child name → how to open parent mode → parent PIN. Then the first card, then the board. */
+export function Onboarding({ onBoardReady }: { onBoardReady: () => void }) {
   const { t, lang } = useI18n()
   const store = useStore()
   const [step, setStep] = useState<Step>('welcome')
   const [childName, setChildName] = useState('')
-  const [useStarter, setUseStarter] = useState(true)
   const [firstPin, setFirstPin] = useState('')
   const [pinError, setPinError] = useState<string | null>(null)
 
@@ -115,42 +114,6 @@ export function Onboarding({ onBoardReady }: { onBoardReady: (useStarter: boolea
               autoComplete="off"
             />
           </label>
-          <div className="choice-list" role="radiogroup">
-            <button
-              type="button"
-              role="radio"
-              aria-checked={useStarter}
-              className="choice"
-              onClick={() => setUseStarter(true)}
-            >
-              <span className="choice-art" aria-hidden="true">
-                <i data-tone="sky">💧</i>
-                <i data-tone="rose">👩</i>
-                <i data-tone="firouzeh">🙋</i>
-              </span>
-              <span className="choice-text">
-                <strong>{t('onbStarterTitle')}</strong>
-                <span>{t('onbStarterBody')}</span>
-              </span>
-            </button>
-            <button
-              type="button"
-              role="radio"
-              aria-checked={!useStarter}
-              className="choice"
-              onClick={() => setUseStarter(false)}
-            >
-              <span className="choice-art choice-art-empty" aria-hidden="true">
-                <i />
-                <i />
-                <i />
-              </span>
-              <span className="choice-text">
-                <strong>{t('onbEmptyTitle')}</strong>
-                <span>{t('onbEmptyBody')}</span>
-              </span>
-            </button>
-          </div>
         </div>
         <button type="submit" className="btn btn-primary btn-lg btn-block">
           {t('onbContinue')}
@@ -195,8 +158,8 @@ export function Onboarding({ onBoardReady }: { onBoardReady: (useStarter: boolea
             setStep('pin')
             return false
           }
-          await store.completeOnboarding({ childName, useStarter, pin })
-          onBoardReady(useStarter)
+          await store.completeOnboarding({ childName, pin })
+          onBoardReady()
           return true
         }}
       />

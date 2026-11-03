@@ -14,11 +14,13 @@ beforeEach(() => {
 afterEach(cleanup)
 
 describe('onboarding', () => {
-  test('Persian first: welcome → starter board → parent corner → PIN twice → voices (later) → board', async () => {
+  test('Persian first: welcome → name → parent corner → PIN twice → first card (later) → empty board', async () => {
     await freshDb()
     await renderApp()
     fireEvent.click(await screen.findByRole('button', { name: 'شروع کنیم' }))
     expect(document.documentElement.dir).toBe('rtl')
+    // No "examples or empty" choice any more: every child's board starts empty.
+    expect(screen.queryAllByRole('radio', { name: /نمونه|خالی/ })).toHaveLength(0)
     fireEvent.change(screen.getByRole('textbox'), { target: { value: 'سارا' } })
     fireEvent.click(screen.getByRole('button', { name: 'ادامه' }))
     await screen.findByText('راه ورود شما به بخش والدین')
@@ -28,29 +30,23 @@ describe('onboarding', () => {
     await typePin('۱۲۳۴')
     await screen.findByText('یک بار دیگر وارد کنید')
     await typePin('۱۲۳۴')
-    await screen.findByText('حالا به هر کلمه صدای خودتان را بدهید')
-    const step = () => (document.querySelector('.onb-step')?.textContent ?? '').replace(/[⁨⁩]/g, '')
-    expect(step()).toBe('کلمهٔ ۱ از ۱۲')
-    fireEvent.click(screen.getByRole('button', { name: 'از این کلمه بگذر' }))
-    await waitFor(() => expect(step()).toBe('کلمهٔ ۲ از ۱۲'))
-    fireEvent.click(screen.getByRole('button', { name: 'بقیه را بعداً ضبط می‌کنم' }))
-    await screen.findByText('تابلو آماده است')
-    screen.getByText(/خودتان هم کارت‌ها را بزنید/)
-    fireEvent.click(screen.getByRole('button', { name: 'رفتن به تابلو' }))
-    await screen.findByText(/دایرهٔ کوچک گوشهٔ صفحه/)
-    expect(document.querySelectorAll('.child-grid .card')).toHaveLength(12)
+    await screen.findByText('اولین کارت را بسازید')
+    expect(screen.queryByText('حالا به هر کلمه صدای خودتان را بدهید')).toBeNull()
+    fireEvent.click(screen.getByRole('button', { name: 'فعلاً نه، بعداً می‌سازم' }))
+    await screen.findByText(/بیایید اولین کلمهٔ .*سارا.* را اضافه کنیم/)
+    expect(document.querySelectorAll('.child-grid .card')).toHaveLength(0)
+    expect(await repo.listCards()).toHaveLength(0)
     const settings = await repo.loadSettings()
     expect(settings.onboarded).toBe(true)
     expect(settings.language).toBe('fa')
     expect(settings.childName).toBe('سارا')
   })
 
-  test('starting with an empty board goes to the first card instead of the voices step', async () => {
+  test('English setup goes straight to the first card, never to a voices-for-examples step', async () => {
     await freshDb()
     await renderApp()
     fireEvent.click(await screen.findByRole('radio', { name: 'English' }))
     fireEvent.click(await screen.findByRole('button', { name: 'Get started' }))
-    fireEvent.click(screen.getByRole('radio', { name: /Start with an empty board/ }))
     fireEvent.click(screen.getByRole('button', { name: 'Continue' }))
     fireEvent.click(await screen.findByRole('button', { name: 'Continue' }))
     await typePin()
