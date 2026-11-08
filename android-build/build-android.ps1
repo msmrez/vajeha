@@ -84,7 +84,11 @@ $aabTarget = Join-Path $PSScriptRoot 'vajeha-1.0.0.aab'
 $binTarget = Join-Path $PSScriptRoot 'vajeha-1.0.0.bin'
 Copy-Item -LiteralPath $apkSource -Destination $apkTarget -Force
 Copy-Item -LiteralPath $aabSource -Destination $aabTarget -Force
-& (Join-Path $PSScriptRoot 'generate-bazaar-bin.ps1') -BundlePath $aabTarget -BinPath $binTarget
+$binArgs = @{ BundlePath = $aabTarget; BinPath = $binTarget }
+if (-not [string]::IsNullOrWhiteSpace($env:BAZAAR_BUNDLESIGNER_PATH)) {
+  $binArgs.BundleSignerPath = $env:BAZAAR_BUNDLESIGNER_PATH
+}
+& (Join-Path $PSScriptRoot 'generate-bazaar-bin.ps1') @binArgs
 if ($LASTEXITCODE -ne 0) { throw 'Bazaar BIN generation failed.' }
 $hashes = Get-FileHash -Algorithm SHA256 -LiteralPath $apkTarget, $aabTarget, $binTarget
 $hashFile = Join-Path $PSScriptRoot 'SHA256SUMS.txt'
