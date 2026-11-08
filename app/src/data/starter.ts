@@ -8,7 +8,7 @@ interface StarterWord {
   readonly tone: Tone
 }
 
-/** Practical first words. Templates only — parents replace photos and record their own voice. */
+/** Former example words. New boards start empty; kept for test fixtures and for a setup started before that change. */
 export const STARTER_WORDS: readonly StarterWord[] = [
   { en: 'Water', fa: 'آب', emoji: '💧', tone: 'sky' },
   { en: 'Food', fa: 'غذا', emoji: '🍲', tone: 'saffron' },

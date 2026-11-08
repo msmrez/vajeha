@@ -4,7 +4,11 @@ import { setAudioSession } from './session'
 /**
  * One voice at a time. Recordings are decoded ahead of time into memory so a tap
  * starts sound instantly — no loading, no buffering. A new tap always cuts off the previous voice.
+ * A voice plays now or not at all: it is never held back to start later (see play()).
  */
+
+/** Extra time past a voice's length before it is treated as finished even if no "ended" came. */
+const END_GRACE_MS = 1000
 
 type Listener = (playingKey: string | null) => void
 
@@ -117,11 +121,14 @@ class VoicePlayer {
     if (ctx && ctx.state !== 'running') void ctx.resume().catch(() => undefined)
 
     const buffer = this.buffers.get(audioId)
-    if (ctx && buffer) {
+    const source = this.blobs.get(audioId)
+    // Sound on a sleeping Web Audio clock (iPhone after a call, a lock or a while idle) would wait
+    // for the clock to wake and then come out late, long after the tap. A media element speaks now.
+    const clockAsleep = ctx?.state !== 'running'
+    if (ctx && buffer && !(clockAsleep && source)) {
       this.playBuffer(ctx, key, buffer)
       return
     }
-    const source = this.blobs.get(audioId)
     if (source) {
       this.playElement(key, source)
       void this.preload(audioId, source)
@@ -132,9 +139,13 @@ class VoicePlayer {
     const node = ctx.createBufferSource()
     node.buffer = buffer
     node.connect(ctx.destination)
+    // If "ended" never arrives (the clock fell asleep mid-word), stop it anyway: the card must not
+    // stay "speaking" and ignore taps, and the rest of the word must never come out later.
+    const watchdog = window.setTimeout(() => this.finish(playing), buffer.duration * 1000 + END_GRACE_MS)
     const playing: Playing = {
       key,
       stop: () => {
+        window.clearTimeout(watchdog)
         node.onended = null
         try {
           node.stop()
@@ -153,7 +164,15 @@ class VoicePlayer {
   private playElement(key: string, blob: Blob) {
     const url = URL.createObjectURL(blob)
     const audio = new Audio(url)
+    let watchdog = 0
+    audio.onloadedmetadata = () => {
+      if (Number.isFinite(audio.duration)) {
+        watchdog = window.setTimeout(() => this.finish(playing), audio.duration * 1000 + END_GRACE_MS)
+      }
+    }
     const cleanup = () => {
+      window.clearTimeout(watchdog)
+      audio.onloadedmetadata = null
       audio.onended = null
       audio.onerror = null
       audio.pause()

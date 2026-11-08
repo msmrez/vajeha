@@ -3,6 +3,8 @@ import { afterEach, beforeEach, describe, expect, test, vi } from 'vitest'
 import { cleanup } from '@testing-library/react'
 import * as repo from '../src/data/repo'
 import { DOUBLE_TAP_MS } from '../src/audio/tapGuard'
+import { PRESS_HOLD_MS } from '../src/audio/pendingPress'
+import { SCROLL_QUIET_MS } from '../src/lib/scrollGuard'
 import type { Settings } from '../src/data/types'
 import { freshDb, holdCorner, openParent, renderApp, seedFamily, typePin } from './helpers'
 
@@ -12,11 +14,13 @@ beforeEach(() => {
 afterEach(cleanup)
 
 describe('onboarding', () => {
-  test('Persian first: welcome → starter board → parent corner → PIN twice → voices (later) → board', async () => {
+  test('Persian first: welcome → name → parent corner → PIN twice → first card (later) → empty board', async () => {
     await freshDb()
     await renderApp()
     fireEvent.click(await screen.findByRole('button', { name: 'شروع کنیم' }))
     expect(document.documentElement.dir).toBe('rtl')
+    // No "examples or empty" choice any more: every child's board starts empty.
+    expect(screen.queryAllByRole('radio', { name: /نمونه|خالی/ })).toHaveLength(0)
     fireEvent.change(screen.getByRole('textbox'), { target: { value: 'سارا' } })
     fireEvent.click(screen.getByRole('button', { name: 'ادامه' }))
     await screen.findByText('راه ورود شما به بخش والدین')
@@ -26,29 +30,23 @@ describe('onboarding', () => {
     await typePin('۱۲۳۴')
     await screen.findByText('یک بار دیگر وارد کنید')
     await typePin('۱۲۳۴')
-    await screen.findByText('حالا به هر کلمه صدای خودتان را بدهید')
-    const step = () => (document.querySelector('.onb-step')?.textContent ?? '').replace(/[⁨⁩]/g, '')
-    expect(step()).toBe('کلمهٔ ۱ از ۱۲')
-    fireEvent.click(screen.getByRole('button', { name: 'از این کلمه بگذر' }))
-    await waitFor(() => expect(step()).toBe('کلمهٔ ۲ از ۱۲'))
-    fireEvent.click(screen.getByRole('button', { name: 'بقیه را بعداً ضبط می‌کنم' }))
-    await screen.findByText('تابلو آماده است')
-    screen.getByText(/خودتان هم کارت‌ها را بزنید/)
-    fireEvent.click(screen.getByRole('button', { name: 'رفتن به تابلو' }))
-    await screen.findByText(/دایرهٔ کوچک گوشهٔ صفحه/)
-    expect(document.querySelectorAll('.child-grid .card')).toHaveLength(12)
+    await screen.findByText('اولین کارت را بسازید')
+    expect(screen.queryByText('حالا به هر کلمه صدای خودتان را بدهید')).toBeNull()
+    fireEvent.click(screen.getByRole('button', { name: 'فعلاً نه، بعداً می‌سازم' }))
+    await screen.findByText(/بیایید اولین کلمهٔ .*سارا.* را اضافه کنیم/)
+    expect(document.querySelectorAll('.child-grid .card')).toHaveLength(0)
+    expect(await repo.listCards()).toHaveLength(0)
     const settings = await repo.loadSettings()
     expect(settings.onboarded).toBe(true)
     expect(settings.language).toBe('fa')
     expect(settings.childName).toBe('سارا')
   })
 
-  test('starting with an empty board goes to the first card instead of the voices step', async () => {
+  test('English setup goes straight to the first card, never to a voices-for-examples step', async () => {
     await freshDb()
     await renderApp()
     fireEvent.click(await screen.findByRole('radio', { name: 'English' }))
     fireEvent.click(await screen.findByRole('button', { name: 'Get started' }))
-    fireEvent.click(screen.getByRole('radio', { name: /Start with an empty board/ }))
     fireEvent.click(screen.getByRole('button', { name: 'Continue' }))
     fireEvent.click(await screen.findByRole('button', { name: 'Continue' }))
     await typePin()
@@ -301,6 +299,84 @@ describe('child board', () => {
     expect(play).toHaveBeenCalledTimes(1)
     play.mockRestore()
     ready.mockRestore()
+  })
+
+  describe('a child scrolling the board with a finger', () => {
+    const touch = (id: number, extra: object = {}) => ({ pointerId: id, pointerType: 'touch', clientX: 50, clientY: 300, ...extra })
+    const pause = (ms: number) => act(() => new Promise((r) => setTimeout(r, ms)))
+
+    const setup = async () => {
+      await seedTwoVoiceCards()
+      await renderApp()
+      const water = await screen.findByRole('button', { name: 'Water' })
+      const { voicePlayer } = await import('../src/audio/player')
+      const ready = vi.spyOn(voicePlayer, 'canPlayOnPress').mockReturnValue(true)
+      await waitFor(() => expect(voicePlayer.isReady('audio-a')).toBe(true), PLAY_WAIT)
+      const play = vi.spyOn(voicePlayer, 'play')
+      return { water, ready, play }
+    }
+
+    test('a finger that lands and slides (a scroll) plays nothing, even if a click follows', async () => {
+      const { water, ready, play } = await setup()
+      fireEvent.pointerDown(water, touch(11))
+      fireEvent.pointerMove(window, touch(11, { clientY: 200 }))
+      await pause(PRESS_HOLD_MS * 2)
+      fireEvent.pointerUp(window, touch(11, { clientY: 200 }))
+      fireEvent.click(water, { detail: 1 })
+      await pause(50)
+      expect(play).not.toHaveBeenCalled()
+      expect(playingLabel()).toBeUndefined()
+      play.mockRestore()
+      ready.mockRestore()
+    })
+
+    test('the browser taking the touch for a scroll (pointercancel) plays nothing', async () => {
+      const { water, ready, play } = await setup()
+      fireEvent.pointerDown(water, touch(12))
+      fireEvent.pointerCancel(window, touch(12))
+      await pause(PRESS_HOLD_MS * 2)
+      expect(play).not.toHaveBeenCalled()
+      play.mockRestore()
+      ready.mockRestore()
+    })
+
+    test('a finger put down while the board is still coasting only stops it', async () => {
+      const { water, ready, play } = await setup()
+      document.dispatchEvent(new Event('scroll'))
+      fireEvent.pointerDown(water, touch(13))
+      await pause(PRESS_HOLD_MS * 2)
+      fireEvent.pointerUp(window, touch(13))
+      fireEvent.click(water, { detail: 1 })
+      await pause(50)
+      expect(play).not.toHaveBeenCalled()
+      play.mockRestore()
+      ready.mockRestore()
+    })
+
+    test('a real tap that stays put still speaks once, and its click does not repeat it', async () => {
+      const { water, ready, play } = await setup()
+      await pause(SCROLL_QUIET_MS + 50)
+      fireEvent.pointerDown(water, touch(14))
+      await waitFor(() => expect(playingLabel()).toBe('Water'), PLAY_WAIT)
+      fireEvent.pointerUp(window, touch(14))
+      fireEvent.click(water, { detail: 1 })
+      expect(play).toHaveBeenCalledTimes(1)
+      play.mockRestore()
+      ready.mockRestore()
+    })
+
+    test('a quick tap lifted before the hold time still speaks (from the click)', async () => {
+      const { water, ready, play } = await setup()
+      await pause(SCROLL_QUIET_MS + 50)
+      fireEvent.pointerDown(water, touch(15))
+      fireEvent.pointerUp(window, touch(15))
+      fireEvent.click(water, { detail: 1 })
+      await waitFor(() => expect(playingLabel()).toBe('Water'), PLAY_WAIT)
+      await pause(PRESS_HOLD_MS * 2)
+      expect(play).toHaveBeenCalledTimes(1)
+      play.mockRestore()
+      ready.mockRestore()
+    })
   })
 
   test('“when the finger lifts”: nothing plays on touch, the lift plays it', async () => {

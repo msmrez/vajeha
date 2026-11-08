@@ -2,7 +2,7 @@ import { createContext, useCallback, useContext, useEffect, useLayoutEffect, use
 import * as repo from '../data/repo'
 import { move, nextOrder, renumber, sortByOrder } from '../data/order'
 import { planSave, type CardDraft } from '../data/draft'
-import { createFirstBoard, createStarterCards } from '../data/starter'
+import { createFirstBoard } from '../data/starter'
 import { DEFAULT_CARD_SIZE, DEFAULT_SETTINGS, sizeOf, type Board, type Card, type Lang, type Settings } from '../data/types'
 import { newId } from '../lib/id'
 import { hashPin, newSalt } from '../lib/pin'
@@ -19,7 +19,6 @@ interface AppState {
 
 export interface OnboardingInput {
   readonly childName: string
-  readonly useStarter: boolean
   readonly pin: string
 }
 
@@ -96,12 +95,10 @@ export function AppStoreProvider({ children }: { children: ReactNode }) {
   )
 
   const completeOnboarding = useCallback(
-    async ({ childName, useStarter, pin }: OnboardingInput) => {
+    async ({ childName, pin }: OnboardingInput) => {
       const now = Date.now()
       const board = createFirstBoard(now)
-      const cards = useStarter ? createStarterCards(board.id, now) : []
       await repo.saveBoard(board)
-      await repo.saveCards(cards)
       const salt = newSalt()
       const settings: Settings = {
         ...settingsRef.current,
@@ -112,7 +109,7 @@ export function AppStoreProvider({ children }: { children: ReactNode }) {
       }
       await repo.saveSettings(settings)
       settingsRef.current = settings
-      setState((s) => ({ ...s, settings, boards: [board], cards }))
+      setState((s) => ({ ...s, settings, boards: [board], cards: [] }))
       void repo.requestPersistentStorage()
       return board.id
     },

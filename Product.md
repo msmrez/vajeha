@@ -305,6 +305,7 @@ Repeated tapping is often real communication ("water, water, water!") or how a c
 * Taps closer together than a double-tap (about 0.3 seconds) count once. This absorbs a bouncing finger or a palm landing on the screen.
 * When several fingers touch the board at once, at most one card speaks, and further touches are ignored until every finger has lifted. In practice phones and tablets treat a palm or overlapping fingers as a gesture rather than a tap, so usually nothing plays.
 * Once a card has finished, the next tap plays it again straight away.
+* A tap that is ignored is gone. It is never saved up to play later, and it is not counted in the usage log. A voice either starts at the tap or not at all; if the phone's sound system is asleep (iPhone after a call, a screen lock or a long pause), the voice still plays straight away instead of coming out late, and a voice that never reports its end is cleared once its length has passed so the card does not stay stuck "speaking".
 
 Optional parent setting: "Wait before the same card plays again" (Off, 1, 3 or 5 seconds; Off by default). The wait counts from when that card stopped speaking. It holds back only that card; other cards still play straight away.
 
@@ -315,6 +316,8 @@ The interaction should feel exactly like pressing a physical communication butto
 PRESS → VOICE
 
 By default a card speaks the moment the finger lands. (On iPhone a touch landing does not count as the tap that unlocks sound, so the very first tap after opening the app, or a voice that is not loaded yet, speaks when the finger lifts instead.) Parent setting "A card speaks": When touched (default) / When released. "When released" is for a board that scrolls or a child who slides a finger across the cards. Keyboard and switch access always work.
+
+Scrolling must never speak a card. A child scrolls a long board with a finger that lands on cards, so a *touch* does not speak the instant it lands: it speaks after the finger has stayed put for a moment (about 0.09 seconds, still feels like a button). If the finger slides more than a few millimetres, the page scrolls, or the phone takes the touch over for scrolling, nothing speaks, and the click that may follow stays quiet too. A finger put down while the board is still coasting only stops it and does not speak. A quick tap lifted before that moment still speaks, from its lift. A mouse, pen or keyboard is never a scroll, so they speak at once.
 
 ---
 
@@ -659,32 +662,13 @@ If only one board exists, the child should not need to think about boards.
 
 # 18. STARTER BOARD
 
-When a parent creates a child, offer a starter board with practical examples.
+Every new child starts with an empty board. There are no example cards: the parent builds the board from the start, with the child's own photos and their own voice, beginning with the first card during setup (see Onboarding).
 
-Examples:
+Why: twelve examples meant twelve photos and twelve recordings to replace before the board was really the child's, which made the first run feel like a lot of work. If first-word ideas are ever offered, they are suggestions only, never cards created for the parent.
 
-Water / آب
-Food / غذا
-Bathroom / دستشویی
-Mom / مامان
-Dad / بابا
-Help / کمک
-Yes / بله
-No / نه
-Stop / بس کن
-More / بیشتر
-Outside / بیرون
-Play / بازی
+(A setup started before this change, with example cards already created, still resumes at "Now give each word your voice" for the words that have no voice.)
 
-(The app uses the everyday forms آره for Yes and بسه for Stop.)
-
-These should be examples/templates.
-
-Parents should be able to replace them with the child's actual photographs and recordings.
-
-The examples start without voices, so right after setup the parent records them one word at a time (see Onboarding). Words skipped there show "No voice yet" in Parent Mode.
-
-Do not assume the starter vocabulary is appropriate for every child.
+Do not assume any vocabulary is appropriate for every child.
 
 ---
 
@@ -779,7 +763,7 @@ Do not collect unnecessary personal information.
 
 Keep onboarding extremely short.
 
-Every setup step before the board exists (what to start with, the parent corner, choosing and confirming the PIN) has a Back button in the start corner. Going back keeps what the parent already entered.
+Every setup step before the board exists (the child's name, the parent corner, choosing and confirming the PIN) has a Back button in the start corner. Going back keeps what the parent already entered.
 
 Screen 1:
 
@@ -807,7 +791,7 @@ Screen 3:
 
 Create the first card.
 
-When the parent chose to start with the example words, this step is instead "Now give each word your voice": one example card at a time, with a hold-to-record button, "Next word" (or "Skip this word") and "Finish later". It ends with one tip: tap the cards yourself while you talk with your child (that is how children learn to use them). Reopening the app during this step resumes with the words that still have no voice.
+The board always starts empty, so setup always ends here, on the first card. "Skip for now" opens the empty board with an "Add card" button.
 
 Screen 4:
 
