@@ -1,2 +1,6 @@
 .env
 
+vajeha-release.jks
+signing-details.txt
+README-fa.txt
+SHA256SUMS.txt

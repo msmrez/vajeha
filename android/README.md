@@ -15,7 +15,8 @@ secrets it needs are listed at the top of `.github/workflows/android.yml`. Downl
 | File | Where it goes |
 |------|---------------|
 | `vajeha-play.aab` | Google Play Console → Release → upload |
-| `vajeha-bazaar.apk` | Cafe Bazaar developer panel → new version → upload |
+| `bazaar/vajeha.aab` + `bazaar/*.bin` | Cafe Bazaar developer panel → new version → upload both (the .bin only matches that exact .aab) |
+| `vajeha-bazaar.apk` | Only for installing by hand on a test phone |
 | `assetlinks.json` | `app/public/.well-known/assetlinks.json`, then `npm run deploy` |
 
 Each upload needs a higher `versionCode` than the last one in that store (workflow input).

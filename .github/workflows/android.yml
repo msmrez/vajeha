@@ -2,14 +2,15 @@
 # Run it by hand: Actions → "Android build" → Run workflow.
 # Output (download from the run's Artifacts):
 #   vajeha-play.aab    → upload to Google Play Console
-#   vajeha-bazaar.apk  → upload to Cafe Bazaar
+#   bazaar/            → upload BOTH files (vajeha.aab + its .bin) to Cafe Bazaar
+#   vajeha-bazaar.apk  → for installing by hand on a test phone
 #   assetlinks.json    → the file for https://vajeha.com/.well-known/assetlinks.json
 #
 # Repo secrets it needs (Settings → Secrets and variables → Actions):
 #   ANDROID_KEYSTORE_BASE64  the upload keystore, as: base64 -w0 upload.keystore
 #   ANDROID_KEYSTORE_PASSWORD
 #   ANDROID_KEY_ALIAS        alias of the key inside the keystore
-#   ANDROID_KEY_PASSWORD     only if it differs from the keystore password
+#   ANDROID_KEY_PASSWORD     the private key password
 # Optional repo variable:
 #   PLAY_SIGNING_SHA256      Play Console → App integrity → "App signing key" SHA-256, added to assetlinks.json
 name: Android build
@@ -35,7 +36,7 @@ jobs:
       KEYSTORE_FILE: ${{ github.workspace }}/android/upload.keystore
       KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
       KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
-      KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
+      KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD || secrets.ANDROID_KEYSTORE_PASSWORD }}
       VERSION_CODE: ${{ inputs.version_code || github.run_number }}
     steps:
       - uses: actions/checkout@v4
@@ -72,6 +73,17 @@ jobs:
           cp app/build/outputs/apk/release/app-release.apk out/vajeha-bazaar.apk
           "$ANDROID_HOME"/build-tools/$(ls "$ANDROID_HOME"/build-tools | sort -V | tail -1)/apksigner verify --print-certs out/vajeha-bazaar.apk
           jarsigner -verify out/vajeha-play.aab | grep -q "jar verified" || { echo "::error::The .aab is not signed"; exit 1; }
+
+      - name: Make the Bazaar BIN (Bazaar's bundle signer, for this exact .aab)
+        run: |
+          curl -fsSL -o bundlesigner.jar https://github.com/cafebazaar/bundle-signer/releases/download/v0.1.14/bundlesigner-0.1.14.jar
+          mkdir -p out/bazaar
+          cp out/vajeha-play.aab out/bazaar/vajeha.aab
+          java -jar bundlesigner.jar genbin -v --bundle out/bazaar/vajeha.aab --bin out/bazaar \
+            --v2-signing-enabled true --v3-signing-enabled false \
+            --ks "$KEYSTORE_FILE" --ks-key-alias "$KEY_ALIAS" --ks-pass env:KEYSTORE_PASSWORD --key-pass env:KEY_PASSWORD
+          ls out/bazaar/*.bin > /dev/null
+          rm bundlesigner.jar
 
       - name: Write assetlinks.json
         env:
