@@ -79,9 +79,9 @@ if (-not (Test-Path -LiteralPath $apkSource) -or -not (Test-Path -LiteralPath $a
   throw 'Gradle completed but one or more expected release files are missing.'
 }
 
-$apkTarget = Join-Path $PSScriptRoot 'vajeha-1.0.0.apk'
-$aabTarget = Join-Path $PSScriptRoot 'vajeha-1.0.0.aab'
-$binTarget = Join-Path $PSScriptRoot 'vajeha-1.0.0.bin'
+$apkTarget = Join-Path $PSScriptRoot 'vajeha-1.0.1.apk'
+$aabTarget = Join-Path $PSScriptRoot 'vajeha-1.0.1.aab'
+$binTarget = Join-Path $PSScriptRoot 'vajeha-1.0.1.bin'
 Copy-Item -LiteralPath $apkSource -Destination $apkTarget -Force
 Copy-Item -LiteralPath $aabSource -Destination $aabTarget -Force
 $binArgs = @{ BundlePath = $aabTarget; BinPath = $binTarget }

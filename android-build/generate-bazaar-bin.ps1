@@ -1,6 +1,6 @@
 param(
-  [string]$BundlePath = (Join-Path $PSScriptRoot 'vajeha-1.0.0.aab'),
-  [string]$BinPath = (Join-Path $PSScriptRoot 'vajeha-1.0.0.bin'),
+  [string]$BundlePath = (Join-Path $PSScriptRoot 'vajeha-1.0.1.aab'),
+  [string]$BinPath = (Join-Path $PSScriptRoot 'vajeha-1.0.1.bin'),
   [string]$BundleSignerPath = ''
 )
 
