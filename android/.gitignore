@@ -1,0 +1,13 @@
+# Signing keys and passwords never go in git.
+*.keystore
+*.jks
+*.p12
+keystore.properties
+.gradle/
+build/
+app/build/
+local.properties
+*.apk
+*.aab
+*.idsig
+.omc/

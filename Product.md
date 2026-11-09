@@ -995,6 +995,8 @@ Also support:
 * Android phones
 * Android tablets
 
+On Android it is also published on Google Play and Cafe Bazaar as `com.vajeha.app`. That app is a Trusted Web Activity that opens vajeha.com, so it behaves exactly like the installed web app and updates with every web deploy (see `android/README.md`).
+
 The board should adapt to screen dimensions while maintaining a predictable grid: the parent chooses how many cards sit in each row, so every card keeps its row and column on every device and in both orientations. Only the card size changes with the screen.
 
 Parent screens, settings, the card editor and setup use a single phone-width column, centred on tablets and computers.
