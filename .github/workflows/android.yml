@@ -93,10 +93,14 @@ jobs:
             | awk '/SHA256:/ {print $2; exit}')
           FINGERPRINTS="\"$UPLOAD_SHA256\""
           [ -n "$PLAY_SHA256" ] && FINGERPRINTS="$FINGERPRINTS, \"$PLAY_SHA256\""
+          # Cafe Bazaar rejects a TWA unless the file also has its own cafebazaar_twa statement.
           cat > out/assetlinks.json <<JSON
           [{
             "relation": ["delegate_permission/common.handle_all_urls"],
             "target": { "namespace": "android_app", "package_name": "com.vajeha.app", "sha256_cert_fingerprints": [$FINGERPRINTS] }
+          }, {
+            "relation": ["delegate_permission/common.handle_all_urls", "check_validation"],
+            "target": { "namespace": "cafebazaar_twa", "package_name": "com.vajeha.app", "sha256_cert_fingerprints": [$FINGERPRINTS] }
           }]
           JSON
           cat out/assetlinks.json

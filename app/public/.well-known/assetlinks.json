@@ -1,8 +1,18 @@
-[{
-  "relation": ["delegate_permission/common.handle_all_urls"],
-  "target": {
-    "namespace": "android_app",
-    "package_name": "com.vajeha.app",
-    "sha256_cert_fingerprints": ["2A:D8:0D:0D:7D:AC:4B:01:E7:01:6A:D0:97:63:1C:DA:4C:55:B7:6D:4A:71:62:6D:B6:15:5B:D4:D6:97:1F:73"]
+[
+  {
+    "relation": ["delegate_permission/common.handle_all_urls"],
+    "target": {
+      "namespace": "android_app",
+      "package_name": "com.vajeha.app",
+      "sha256_cert_fingerprints": ["2A:D8:0D:0D:7D:AC:4B:01:E7:01:6A:D0:97:63:1C:DA:4C:55:B7:6D:4A:71:62:6D:B6:15:5B:D4:D6:97:1F:73"]
+    }
+  },
+  {
+    "relation": ["delegate_permission/common.handle_all_urls", "check_validation"],
+    "target": {
+      "namespace": "cafebazaar_twa",
+      "package_name": "com.vajeha.app",
+      "sha256_cert_fingerprints": ["2A:D8:0D:0D:7D:AC:4B:01:E7:01:6A:D0:97:63:1C:DA:4C:55:B7:6D:4A:71:62:6D:B6:15:5B:D4:D6:97:1F:73"]
+    }
   }
-}]
+]
