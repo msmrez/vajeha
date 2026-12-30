@@ -69,8 +69,8 @@ time it comes back into view and hourly while open. See `src/update.ts`.
 
 nginx vhost: `/etc/nginx/sites-available/vajeha` (static root `/var/www/vajeha`, SPA fallback,
 `sw.js`/`index.html` served `no-cache`, strict CSP, `Permissions-Policy: microphone=(self)`).
-Currently live at https://45-136-5-210.sslip.io. To go live on vajeha.com, point the A records of
-`vajeha.com` and `www.vajeha.com` at this server, then:
+Live at https://vajeha.com. To set it up on a new server, point the A records of
+`vajeha.com` and `www.vajeha.com` at it, then:
 
 ```bash
 certbot --nginx -d vajeha.com -d www.vajeha.com
